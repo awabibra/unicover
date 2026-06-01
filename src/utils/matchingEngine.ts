@@ -11,23 +11,23 @@ export function calculateMatchScore(university: University, userParams: UserPara
   let score = 50;
 
   // Trajectory Weight
-  const trajectoryScore = university.trajectoryScores[userParams.trajectory];
+  const trajectoryScore = university[`trajectory_${userParams.trajectory}`];
   if (trajectoryScore) {
     score += trajectoryScore * 3;
   }
 
   // Ecosystem Match
-  if (university.ecosystemType === userParams.ecosystem) {
+  if (university.ecosystem === userParams.ecosystem) {
     score += 10;
   }
 
   // Rigor Match
-  if (university.rigorLevel === userParams.rigor) {
+  if (university.rigor === userParams.rigor) {
     score += 10;
   }
 
   // Financial Constraint
-  if (university.annualTuition > userParams.maxTuition) {
+  if (university.annual_tuition_eur !== null && university.annual_tuition_eur > userParams.maxTuition) {
     score -= 40;
     // Cap max score at 50% if there is a massive penalty
     if (score > 50) {

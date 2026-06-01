@@ -6,6 +6,7 @@ import { Trash2, ExternalLink, CheckCircle } from "lucide-react";
 import GlobalHeader from "../../components/GlobalHeader";
 import Link from "next/link";
 import { usePipelineStore, type University } from "@/store/usePipelineStore";
+import { useHydrated } from "@/hooks/useHydrated";
 
 // Helper to calculate grid spans
 const getGridSpanClasses = (match: number) => {
@@ -32,17 +33,13 @@ const itemVariants = {
 
 export default function DashboardPage() {
   const { savedUniversities } = usePipelineStore();
-  const [mounted, setMounted] = useState(false);
+  const hydrated = useHydrated();
 
-  React.useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) return null;
+  if (!hydrated) return null;
 
   return (
     <div className="min-h-screen bg-[#030303] text-white pt-32">
-      <GlobalHeader isFocused={false} onExitFocus={() => {}} />
+      <GlobalHeader />
       <header className="pb-10 px-8 max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
@@ -50,7 +47,7 @@ export default function DashboardPage() {
           transition={{ duration: 0.6, ease: "easeOut" }}
         >
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight">Your Wishlist</h1>
-          <p className="text-zinc-400 mt-2 text-lg">Universities you've saved, organized by your match potential.</p>
+          <p className="text-zinc-400 mt-2 text-lg">Universities you&apos;ve saved, organized by your match potential.</p>
         </motion.div>
 
         <motion.div

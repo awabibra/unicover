@@ -1,6 +1,11 @@
 export type EcosystemType = 'global_hub' | 'traditional_crucible' | 'emerging_frontier';
 export type RigorType = 'ruthless' | 'collaborative' | 'efficient';
 
+// Used by the matching layer (useProfileStore, matchingEngine).
+export type Trajectory = 'founder' | 'sovereign' | 'institutional' | 'deep_tech';
+export type Ecosystem = EcosystemType;
+export type Rigor = RigorType;
+
 export interface University {
   id: string;
   slug: string;

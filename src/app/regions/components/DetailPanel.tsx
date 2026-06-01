@@ -125,7 +125,15 @@ export default function DetailPanel({ university, onClose }: Props) {
 
         <button 
           onClick={() => {
-            if (!isSaved) addUniversity(university)
+            if (!isSaved)
+              addUniversity({
+                id: university.id,
+                name: university.name,
+                matchPercentage: university.matchScore ?? 0,
+                image:
+                  university.image_url ??
+                  `https://picsum.photos/seed/${university.slug}/420/200`,
+              })
           }}
           style={{
             background: isSaved ? 'rgba(124,58,237,0.2)' : '#7C3AED',

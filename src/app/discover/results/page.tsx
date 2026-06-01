@@ -19,7 +19,7 @@ function cn(...inputs: ClassValue[]) {
 export default function ResultsPage() {
   return (
     <>
-      <GlobalHeader isFocused={false} onExitFocus={() => {}} />
+      <GlobalHeader />
       <Suspense fallback={<div className="min-h-screen bg-[#050408]" />}>
         <ResultsContent />
       </Suspense>
@@ -136,7 +136,7 @@ function UniCard({ uni, index }: { uni: ScoredUniversity; index: number }) {
         
         {/* Background Image */}
         <img
-          src={uni.image}
+          src={uni.image_url ?? `https://picsum.photos/seed/${uni.slug}/1200/800`}
           alt={uni.name}
           className="absolute inset-0 w-full h-full object-cover z-0 transition-transform duration-700 ease-out group-hover:scale-105"
         />
@@ -150,7 +150,7 @@ function UniCard({ uni, index }: { uni: ScoredUniversity; index: number }) {
             <div className="flex items-center justify-between mb-4">
               <span className="text-xs font-semibold uppercase tracking-[0.2em] text-white/60 flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5" />
-                {uni.location}
+                {uni.city}, {uni.country}
               </span>
               <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-violet-600/20 border border-violet-500/30 backdrop-blur-md shadow-[0_0_20px_rgba(139,92,246,0.15)]">
                 <CheckCircle2 className="w-4 h-4 text-violet-400" />
@@ -173,22 +173,22 @@ function UniCard({ uni, index }: { uni: ScoredUniversity; index: number }) {
               <div className="flex gap-8">
                 <div>
                   <span className="block text-white/40 text-xs mb-1.5 font-medium uppercase tracking-widest">Acceptance</span>
-                  <span className="text-white/90 font-medium text-base">{uni.acceptanceRate}%</span>
+                  <span className="text-white/90 font-medium text-base">{uni.acceptance_rate ?? "—"}%</span>
                 </div>
                 <div>
                   <span className="block text-white/40 text-xs mb-1.5 font-medium uppercase tracking-widest">Ecosystem</span>
-                  <span className="text-white/90 font-medium text-base capitalize">{uni.ecosystemType.replace('_', ' ')}</span>
+                  <span className="text-white/90 font-medium text-base capitalize">{uni.ecosystem.replace('_', ' ')}</span>
                 </div>
                 <div>
                   <span className="block text-white/40 text-xs mb-1.5 font-medium uppercase tracking-widest">Tuition</span>
-                  <span className="text-white/90 font-medium text-base">{uni.annualTuition === 0 ? "Free" : `€${uni.annualTuition.toLocaleString()}/yr`}</span>
+                  <span className="text-white/90 font-medium text-base">{uni.annual_tuition_eur === 0 ? "Free" : uni.annual_tuition_eur ? `€${uni.annual_tuition_eur.toLocaleString()}/yr` : "N/A"}</span>
                 </div>
               </div>
               
               <div>
                 <span className="block text-white/40 text-xs mb-2 font-medium uppercase tracking-widest">Core Disciplines</span>
                 <div className="flex flex-wrap gap-2 overflow-hidden">
-                  {uni.coreDisciplines.slice(0, 3).map(disc => (
+                  {uni.core_disciplines.slice(0, 3).map((disc) => (
                     <span key={disc} className="px-3 py-1 rounded-md bg-white/5 border border-white/10 text-xs text-zinc-300 font-medium">
                       {disc}
                     </span>
