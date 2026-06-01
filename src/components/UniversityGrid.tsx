@@ -5,7 +5,8 @@ import { motion } from "framer-motion";
 import Image from "next/image";
 import { MapPin, Percent, Banknote, Sparkles } from "lucide-react";
 
-// Mock Data
+import { MapPin, Percent, Banknote, Sparkles } from "lucide-react";
+
 const universities = [
   {
     id: 1,
@@ -63,7 +64,6 @@ const universities = [
   },
 ];
 
-// Animation Variants
 const containerVariants = {
   hidden: { opacity: 0 },
   show: {
@@ -120,7 +120,6 @@ export default function UniversityGrid() {
               whileHover="hover"
               className="group relative aspect-[3/4] w-full rounded-2xl overflow-hidden cursor-pointer"
             >
-              {/* Background Image */}
               <motion.div
                 variants={{
                   hover: { scale: 1.02, transition: hoverSpring },
@@ -136,10 +135,8 @@ export default function UniversityGrid() {
                 />
               </motion.div>
 
-              {/* Heavy Dark Gradient Overlay (Resting State) */}
               <div className="absolute inset-0 bg-gradient-to-t from-[#050408] via-[#050408]/60 to-transparent transition-opacity duration-500" />
 
-              {/* Resting State Content */}
               <div className="absolute bottom-0 left-0 w-full p-6 flex flex-col justify-end z-10">
                 <h3 className="text-2xl font-bold tracking-tight text-white mb-1 leading-none drop-shadow-md">
                   {uni.name}
@@ -150,7 +147,6 @@ export default function UniversityGrid() {
                 </div>
               </div>
 
-              {/* Hover State: Glassmorphic Overlay (Netflix Reveal) */}
               <motion.div
                 variants={{
                   hidden: { opacity: 0, y: 20 },

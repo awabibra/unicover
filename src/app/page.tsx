@@ -3,25 +3,20 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, ChevronRight, Globe, GraduationCap, MapPin } from "lucide-react";
-import OnboardingEngine from "@/components/OnboardingEngine";
 import GlobalHeader from "@/components/GlobalHeader";
 import { useRouter } from "next/navigation";
 
 export default function Home() {
   const [isHovered, setIsHovered] = useState(false);
-  const [showOnboarding, setShowOnboarding] = useState(false);
   const router = useRouter();
 
-  // Framer Motion spring physics config
   const springConfig = { type: "spring" as const, stiffness: 100, damping: 20, mass: 1 };
 
   return (
     <main className="relative w-full flex flex-col items-center selection:bg-indigo-500/30 selection:text-white">
       <section className="relative min-h-screen w-full flex flex-col items-center">
         
-        {/* Background Ambient Glow & Lighting Effects - Always visible */}
         <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden flex items-center justify-center">
-          {/* Aceternity-style ambient glowing grid */}
           <div 
             className="absolute inset-0 opacity-[0.15]"
             style={{
@@ -35,38 +30,30 @@ export default function Home() {
             }}
           />
           
-          {/* Moving radial gradients (Light leak effect) */}
           <motion.div 
             animate={{
-              scale: isHovered || showOnboarding ? 1.1 : 1,
-              opacity: showOnboarding ? 0.2 : isHovered ? 0.8 : 0.5,
+              scale: isHovered ? 1.1 : 1,
+              opacity: isHovered ? 0.8 : 0.5,
             }}
             transition={{ duration: 1.5, ease: "easeInOut" }}
             className="absolute w-[600px] h-[600px] bg-indigo-600/20 rounded-full blur-[120px] mix-blend-screen" 
           />
           <motion.div 
             animate={{
-              scale: isHovered || showOnboarding ? 1.15 : 1,
-              opacity: showOnboarding ? 0.1 : isHovered ? 0.6 : 0.4,
+              scale: isHovered ? 1.15 : 1,
+              opacity: isHovered ? 0.6 : 0.4,
             }}
             transition={{ duration: 2, ease: "easeInOut" }}
             className="absolute w-[500px] h-[500px] bg-fuchsia-600/10 rounded-full blur-[120px] mix-blend-screen translate-x-32 -translate-y-24" 
           />
         </div>
 
-        {/* The Global Header */}
-        <GlobalHeader 
-          isFocused={showOnboarding} 
-          onExitFocus={() => setShowOnboarding(false)} 
-        />
+        <GlobalHeader />
 
-        {/* The Main Viewport Transitions */}
         <AnimatePresence mode="wait">
-          {!showOnboarding ? (
-            <motion.div key="hero-viewport" className="relative z-10 flex flex-col items-center flex-1 w-full max-w-5xl px-6 pt-32 pb-32 text-center h-full">
-              <div className="flex flex-col items-center justify-center flex-1 w-full">
-                {/* Overline Badge */}
-                <motion.div
+          <motion.div key="hero-viewport" className="relative z-10 flex flex-col items-center flex-1 w-full max-w-5xl px-6 pt-32 pb-32 text-center h-full">
+            <div className="flex flex-col items-center justify-center flex-1 w-full">
+              <motion.div
                   initial={{ y: 20, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
                   exit={{ opacity: 0, y: 20, transition: { duration: 0.3, ease: "easeIn" } }}
@@ -80,7 +67,6 @@ export default function Home() {
                   </span>
                 </motion.div>
 
-                {/* Main Headline */}
                 <motion.h1
                   initial={{ y: 30, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
@@ -97,7 +83,6 @@ export default function Home() {
                   </span>
                 </motion.h1>
 
-                {/* Subtext */}
                 <motion.p
                   initial={{ y: 20, opacity: 0 }}
                   animate={{ y: 0, opacity: 1 }}
@@ -108,7 +93,6 @@ export default function Home() {
                   The noise stops here. A discovery engine that actually understands what you're looking for.
                 </motion.p>
 
-                {/* The Interaction Point */}
                 <motion.div
                   initial={{ y: 30, opacity: 0, scale: 0.95 }}
                   animate={{ y: 0, opacity: 1, scale: 1 }}
@@ -119,7 +103,6 @@ export default function Home() {
                   onMouseLeave={() => setIsHovered(false)}
                   onClick={() => router.push('/onboarding/step-1')}
                 >
-                  {/* Glowing backdrop reacting to hover */}
                   <div className="absolute -inset-1.5 bg-gradient-to-r from-indigo-500 to-fuchsia-600 rounded-full blur opacity-20 group-hover:opacity-60 transition duration-500" />
                   
                   <div className="relative flex items-center gap-4 px-8 py-4 bg-[#0a0a0f] bg-gradient-to-b from-white/5 to-transparent rounded-full border border-white/10 border-t-white/20 group-hover:border-white/30 transition-all duration-300 transform group-hover:scale-[1.02] shadow-2xl">
@@ -133,7 +116,6 @@ export default function Home() {
                 </motion.div>
               </div>
 
-              {/* The Control Layer Hint */}
               <motion.div
                 initial={{ y: 40, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
@@ -157,9 +139,6 @@ export default function Home() {
                 </div>
               </motion.div>
             </motion.div>
-          ) : (
-            <OnboardingEngine key="onboarding" onClose={() => setShowOnboarding(false)} />
-          )}
         </AnimatePresence>
       </section>
     </main>
