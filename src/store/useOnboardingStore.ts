@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { University } from '../types/university';
 
 export interface OnboardingProfile {
   core_discipline: string | null;
@@ -9,7 +10,7 @@ export interface OnboardingProfile {
   max_monthly_living: number; 
   primary_objective: string | null;
   dealbreakers: string; 
-  matched_universities: any[];
+  matched_universities: University[];
 }
 
 interface OnboardingState extends OnboardingProfile {
@@ -21,7 +22,7 @@ interface OnboardingState extends OnboardingProfile {
   setMaxMonthlyLiving: (living: number) => void;
   setPrimaryObjective: (objective: string | null) => void;
   setDealbreakers: (dealbreakers: string) => void;
-  setMatchedUniversities: (universities: any[]) => void;
+  setMatchedUniversities: (universities: University[]) => void;
 }
 
 export const useOnboardingStore = create<OnboardingState>((set) => ({

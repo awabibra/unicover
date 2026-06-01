@@ -78,7 +78,7 @@ export default function RegionsMap() {
     fetchUniversities()
   }, [])
 
-  const updateMarkers = useCallback(() => {
+  function updateMarkers() {
     if (!mapRef.current) return
     const map = mapRef.current
     
@@ -88,7 +88,7 @@ export default function RegionsMap() {
         pos: map.project([uni.lng, uni.lat])
       }))
     )
-  }, [])
+  }
 
   useEffect(() => {
     if (!mapContainerRef.current) return

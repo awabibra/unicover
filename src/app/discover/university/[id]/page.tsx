@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, use } from "react";
+import { use } from "react";
 
 import { motion } from "framer-motion";
 import GlobalHeader from "@/components/GlobalHeader";
@@ -8,6 +8,7 @@ import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { usePipelineStore } from "@/store/usePipelineStore";
 import { universitiesDB } from "@/data/universities";
+import { useHydrated } from "@/hooks/useHydrated";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -31,12 +32,8 @@ const cardVariants = {
 
 export default function UniversityDeepDive({ params }: { params: Promise<{ id: string }> }) {
   const { addUniversity, savedUniversities } = usePipelineStore();
-  const [mounted, setMounted] = useState(false);
+  const hydrated = useHydrated();
   const resolvedParams = use(params);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const university = universitiesDB.find((u) => u.id === resolvedParams.id);
 
@@ -47,26 +44,26 @@ export default function UniversityDeepDive({ params }: { params: Promise<{ id: s
   // Use a fixed match percentage for now since it's not in the DB
   const matchPercentage = 98;
 
-  const isSaved = mounted ? savedUniversities.some((u) => u.id === university.id) : false;
+  const isSaved = hydrated && savedUniversities.some((u) => u.id === university.id);
 
   const handleAdd = () => {
     addUniversity({
       id: university.id,
       name: university.name,
-      image: university.image,
+      image: university.image_url ?? `https://picsum.photos/seed/${university.slug}/1200/800`,
       matchPercentage: matchPercentage,
     });
   };
 
   return (
     <div className="min-h-screen bg-[#050408] text-white overflow-x-hidden relative pb-32">
-      <GlobalHeader isFocused={false} onExitFocus={() => {}} />
+      <GlobalHeader />
 
       {/* Hero Section (Edge-to-Edge) */}
       <section className="h-[60vh] relative w-full flex flex-col justify-end">
         <div className="absolute inset-0 z-0">
           <img 
-            src={university.image} 
+            src={university.image_url ?? `https://picsum.photos/seed/${university.slug}/1200/800`}
             alt={university.name} 
             className="object-cover w-full h-full"
           />
@@ -83,7 +80,7 @@ export default function UniversityDeepDive({ params }: { params: Promise<{ id: s
             <div className="flex items-center gap-2 mb-4">
               <MapPin className="w-4 h-4 text-zinc-400" />
               <span className="text-zinc-400 tracking-widest uppercase text-sm font-semibold">
-                {university.location}
+                {university.city}, {university.country}
               </span>
             </div>
             
@@ -118,7 +115,7 @@ export default function UniversityDeepDive({ params }: { params: Promise<{ id: s
           </div>
           <div>
             <div className="text-6xl md:text-7xl font-bold tracking-tighter text-white mb-2 group-hover:scale-105 transition-transform duration-500 origin-left">
-              {university.acceptanceRate}%
+              {university.acceptance_rate ?? "—"}%
             </div>
             <div className="text-violet-400 font-semibold tracking-tight text-lg">Highly Selective</div>
           </div>
@@ -131,7 +128,7 @@ export default function UniversityDeepDive({ params }: { params: Promise<{ id: s
           </div>
           <div>
             <div className="text-5xl md:text-6xl font-bold tracking-tighter text-white mb-2 group-hover:scale-105 transition-transform duration-500 origin-left">
-              €{university.annualTuition.toLocaleString()} / yr
+              {university.annual_tuition_eur === 0 ? "Free" : `€${(university.annual_tuition_eur ?? 0).toLocaleString()} / yr`}
             </div>
             <div className="text-zinc-500 font-semibold tracking-tight text-lg">Private Institution</div>
           </div>
@@ -143,7 +140,7 @@ export default function UniversityDeepDive({ params }: { params: Promise<{ id: s
             Core Strengths
           </div>
           <div className="flex flex-wrap gap-2 mt-auto">
-            {university.coreDisciplines.map((tag) => (
+            {university.core_disciplines.map((tag) => (
               <span key={tag} className="px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-sm text-zinc-300 font-medium hover:bg-white/10 hover:text-white transition-colors cursor-default">
                 {tag}
               </span>

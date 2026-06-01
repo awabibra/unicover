@@ -75,11 +75,11 @@ export default function Home() {
                   className="text-5xl md:text-7xl font-semibold tracking-tighter leading-[1.1] mb-8 max-w-4xl"
                 >
                   <span className="bg-gradient-to-b from-white to-white/70 bg-clip-text text-transparent">
-                    You've read the rankings.<br />
-                    You've watched the vlogs.<br />
+                    You&apos;ve read the rankings.<br />
+                    You&apos;ve watched the vlogs.<br />
                   </span>
                   <span className="bg-gradient-to-br from-white/40 to-zinc-400 bg-clip-text text-transparent">
-                    You still don't know.
+                    You still don&apos;t know.
                   </span>
                 </motion.h1>
 
@@ -90,7 +90,7 @@ export default function Home() {
                   transition={{ ...springConfig, delay: 0.3 }}
                   className="text-lg md:text-xl text-white/40 max-w-2xl font-medium tracking-tight mb-8"
                 >
-                  The noise stops here. A discovery engine that actually understands what you're looking for.
+                  The noise stops here. A discovery engine that actually understands what you&apos;re looking for.
                 </motion.p>
 
                 <motion.div
