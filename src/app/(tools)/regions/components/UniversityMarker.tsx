@@ -12,6 +12,7 @@ type FullUniversityPin = UniversityPin & {
   rigor: string
   core_disciplines: string[]
   image_url: string | null
+  global_ranking: number | null
 }
 
 interface Props {

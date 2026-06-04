@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
-import { calculateMatches } from "@/app/actions/matchEngine";
+import { FundingNeed } from "@/types/university";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
@@ -12,41 +12,38 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export default function OnboardingStep6() {
-  const [dealbreakers, setLocalDealbreakers] = useState<string>("");
-  const [isInitializing, setIsInitializing] = useState(false);
+const fundingOptions: { id: FundingNeed; title: string; subtext: string }[] = [
+  { id: 'FULLY_FUNDED', title: 'Fully Funded', subtext: 'Tuition waived + monthly living stipend needed.' },
+  { id: 'ZERO_TUITION', title: 'Zero Tuition', subtext: 'Tuition waived, but I can fund my own living costs.' },
+  { id: 'STRICT', title: 'Strict Budget', subtext: '< €5,000 per year total.' },
+  { id: 'MODERATE', title: 'Moderate Budget', subtext: '< €15,000 per year total.' }
+];
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.1 }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  show: { opacity: 1, y: 0, transition: { type: "spring", stiffness: 300, damping: 24 } }
+};
+
+export default function OnboardingStep5() {
   const router = useRouter();
-  const setDealbreakers = useOnboardingStore((state) => state.setDealbreakers);
-  const setMatchedUniversities = useOnboardingStore((state) => state.setMatchedUniversities);
+  const fundingNeed = useOnboardingStore((state) => state.funding_need);
+  const setFundingNeed = useOnboardingStore((state) => state.setFundingNeed);
 
-  const handleInitialize = async () => {
-    // 1. Save to store
-    setDealbreakers(dealbreakers);
-    
-    // 2. Trigger Labor Illusion state
-    setIsInitializing(true);
-    
-    // Get full current profile from Zustand
-    const profile = useOnboardingStore.getState();
-    // Temporarily update dealbreakers in the payload directly since setState is async in effect
-    const searchProfile = { ...profile, dealbreakers };
+  const handleSelect = (id: FundingNeed) => {
+    setFundingNeed(id);
+  };
 
-    try {
-      // 3. Await match engine & ensure exactly 2.5s delay for labor illusion
-      const [matches] = await Promise.all([
-        calculateMatches(searchProfile),
-        new Promise(resolve => setTimeout(resolve, 2500))
-      ]);
-      
-      // 4. Save matches
-      setMatchedUniversities(matches);
-      
-      // 5. Route to results
-      router.push('/discover/results');
-    } catch (error) {
-      console.error('Failed to initialize engine', error);
-      setIsInitializing(false);
-    }
+  const handleContinue = () => {
+    if (!fundingNeed) return;
+    router.push('/onboarding/step-7');
   };
 
   return (
@@ -59,76 +56,71 @@ export default function OnboardingStep6() {
     >
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#7C3AED]/10 rounded-full blur-[120px] pointer-events-none" />
 
-      <div className="text-center mb-12 z-10 w-full max-w-2xl mx-auto flex flex-col items-center">
+      <div className="text-center mb-16 z-10 w-full max-w-2xl mx-auto flex flex-col items-center">
         <motion.h1 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: "easeOut" }}
-          className="text-4xl md:text-5xl font-bold text-white mb-6 tracking-tight"
+          className="text-4xl md:text-5xl font-bold text-white mb-16 tracking-tight"
         >
-          What would make you say absolutely no?
+          Establish your financial reality.
         </motion.h1>
-        
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut", delay: 0.1 }}
-          className="text-zinc-500 text-lg mb-12"
-        >
-          (Optional) Dealbreakers to filter out from your results.
-        </motion.p>
-        
+
+        {/* 4-Card Financial Grid */}
         <motion.div 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut", delay: 0.2 }}
-          className="w-full relative"
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-3xl"
         >
-          <textarea
-            value={dealbreakers}
-            onChange={(e) => setLocalDealbreakers(e.target.value)}
-            placeholder="e.g., I hate cold weather, must be in a major city, need a strong tech scene..."
-            className="w-full h-48 bg-[#111111] text-white placeholder-zinc-600 rounded-2xl p-6 text-lg border border-white/10 outline-none transition-all duration-300 focus:border-[#7C3AED] focus:shadow-[0_0_30px_rgba(124,58,237,0.15)] resize-none"
-          />
+          {fundingOptions.map((option) => {
+            const isSelected = fundingNeed === option.id;
+            
+            return (
+              <motion.button
+                key={option.id}
+                variants={itemVariants}
+                onClick={() => handleSelect(option.id)}
+                className={cn(
+                  "flex flex-col text-left p-6 rounded-2xl border backdrop-blur-md cursor-pointer outline-none transition-all duration-300",
+                  isSelected 
+                    ? "bg-[#7C3AED]/20 border-[#7C3AED] shadow-[0_0_20px_rgba(124,58,237,0.2)]" 
+                    : "bg-white/[0.03] hover:bg-white/10 border-white/10"
+                )}
+              >
+                <h3 className={cn("text-xl font-semibold mb-2 transition-colors", isSelected ? "text-white" : "text-zinc-200")}>
+                  {option.title}
+                </h3>
+                <p className={cn("text-sm transition-colors", isSelected ? "text-indigo-200" : "text-zinc-500")}>
+                  {option.subtext}
+                </p>
+              </motion.button>
+            );
+          })}
         </motion.div>
       </div>
 
-      {/* Initialize Engine Button */}
+      {/* Continue Button */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        className="fixed bottom-12 left-0 right-0 flex justify-center z-20"
+        animate={{ opacity: fundingNeed ? 1 : 0, y: fundingNeed ? 0 : 20 }}
+        transition={{ duration: 0.3 }}
+        className="fixed bottom-12 left-0 right-0 flex justify-center z-20 pointer-events-none"
       >
         <button
-          onClick={handleInitialize}
-          disabled={isInitializing}
+          onClick={handleContinue}
+          disabled={!fundingNeed}
           className={cn(
-            "px-8 py-4 rounded-full font-medium transition-all duration-300 backdrop-blur-md flex items-center gap-3 overflow-hidden relative",
-            isInitializing 
-              ? "bg-[#7C3AED] text-white shadow-[0_0_40px_rgba(124,58,237,0.4)] scale-105" 
-              : "bg-white text-black hover:bg-zinc-200 hover:scale-105 shadow-[0_0_40px_rgba(255,255,255,0.2)]"
+            "px-8 py-4 rounded-full font-medium transition-all duration-300 backdrop-blur-md flex items-center gap-2 pointer-events-auto",
+            fundingNeed
+              ? "bg-white text-black hover:bg-zinc-200 hover:scale-105 shadow-[0_0_40px_rgba(255,255,255,0.2)]"
+              : "bg-white/10 text-white/30 cursor-not-allowed"
           )}
         >
-          {isInitializing ? (
-            <>
-              {/* Spinner */}
-              <svg className="animate-spin -ml-1 mr-1 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              Calibrating Matches...
-            </>
-          ) : (
-            <>
-              Initialize Engine ✧
-            </>
-          )}
-          
-          {/* Shimmer effect when initializing */}
-          {isInitializing && (
-            <div className="absolute inset-0 -translate-x-full animate-[shimmer_2s_infinite] bg-gradient-to-r from-transparent via-white/20 to-transparent" />
-          )}
+          Continue
+          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          </svg>
         </button>
       </motion.div>
     </motion.div>

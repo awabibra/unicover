@@ -1,175 +1,189 @@
 "use client";
 
-import { useState } from "react";
+import { useState, Fragment } from "react";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
+import { Combobox, Transition } from '@headlessui/react';
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { Search } from "lucide-react";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-const regions = [
-  { id: "Europe", label: "Europe", image: "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&q=80&w=800" },
-  { id: "United Kingdom", label: "United Kingdom", image: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&q=80&w=800" },
-  { id: "North America", label: "North America", image: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&q=80&w=800" },
-  { id: "Middle East & Asia", label: "Middle East & Asia", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&q=80&w=800" },
-  { id: "Africa", label: "Africa", image: "https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&q=80&w=800" },
-  { id: "Open to Anywhere", label: "Open to Anywhere", image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80&w=800" }
+const specificMajors = [
+  "Artificial Intelligence", "Corporate Finance", "Neuroscience",
+  "Computer Science", "Software Engineering", "Mechanical Engineering",
+  "Biomedical Engineering", "Aerospace Engineering", "Economics",
+  "Business Administration", "Marketing", "Data Science",
+  "Machine Learning", "Psychology", "International Relations",
+  "Political Science", "Law", "Medicine", "Architecture",
+  "Graphic Design", "History", "Physics", "Mathematics",
+  "Biology", "Chemistry", "Philosophy", "English Literature",
+  "Cybersecurity", "Environmental Science", "Robotics", "Information Technology",
+  "Accounting", "Entrepreneurship", "Public Health", "Nursing", "Astrophysics",
+  "Genetics", "Sociology", "Anthropology", "Linguistics", "Urban Planning"
 ];
 
 const containerVariants = {
   hidden: { opacity: 0 },
   show: {
     opacity: 1,
-    transition: {
-      staggerChildren: 0.1
-    }
+    transition: { staggerChildren: 0.1 }
   }
 };
 
 const itemVariants = {
   hidden: { opacity: 0, y: 20 },
-  show: { 
-    opacity: 1, 
-    y: 0,
-    transition: {
-      type: "spring" as const,
-      stiffness: 300,
-      damping: 24
-    }
-  }
+  show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 20 } }
 };
 
 export default function OnboardingStep3() {
-  const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
   const router = useRouter();
-  const setTargetRegions = useOnboardingStore((state) => state.setTargetRegions);
+  
+  const coreDiscipline = useOnboardingStore((state) => state.core_discipline);
+  const setCoreDiscipline = useOnboardingStore((state) => state.setCoreDiscipline);
+  
+  const [query, setQuery] = useState('');
 
-  const toggleRegion = (id: string) => {
-    if (id === "Open to Anywhere") {
-      if (selectedRegions.includes("Open to Anywhere")) {
-        setSelectedRegions([]);
-      } else {
-        setSelectedRegions(["Open to Anywhere"]);
-      }
-      return;
-    }
+  const filteredMajors = query === ''
+    ? specificMajors.slice(0, 5) // Show top 5 initially or none
+    : specificMajors.filter((major) =>
+        major.toLowerCase().replace(/\s+/g, '').includes(query.toLowerCase().replace(/\s+/g, ''))
+      );
 
-    setSelectedRegions(prev => {
-      const withoutAnywhere = prev.filter(r => r !== "Open to Anywhere");
-      if (withoutAnywhere.includes(id)) {
-        return withoutAnywhere.filter(r => r !== id);
-      }
-      return [...withoutAnywhere, id];
-    });
+  const handleSelect = (major: string) => {
+    setCoreDiscipline(major);
   };
 
   const handleContinue = () => {
-    if (selectedRegions.length === 0) return;
-    setTargetRegions(selectedRegions);
+    if (!coreDiscipline) return;
     router.push('/onboarding/step-4');
   };
 
-  return (
-    <motion.div 
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -20 }}
-      transition={{ duration: 0.5 }}
-      className="min-h-screen bg-[#0A0A0A] text-zinc-400 flex flex-col items-center justify-center p-6 relative overflow-hidden"
-    >
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#7C3AED]/5 rounded-full blur-[150px] pointer-events-none" />
+  const handlePillClick = (category: string) => {
+    setCoreDiscipline(category);
+    setQuery('');
+  };
 
-      <div className="text-center mb-12 z-10 w-full max-w-5xl mx-auto flex flex-col items-center mt-8">
-        <motion.h1 
+  return (
+    <motion.div exit={{ opacity: 0, y: -10 }} className="min-h-screen bg-[#0A0A0A] text-zinc-400 flex flex-col items-center justify-center p-6 relative overflow-hidden">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#7C3AED]/10 rounded-full blur-[120px] pointer-events-none" />
+
+      <div className="text-center mb-16 z-10">
+        <motion.h2 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: "easeOut" }}
-          className="text-4xl md:text-5xl font-bold text-white mb-6 tracking-tight"
+          className="text-4xl md:text-5xl font-bold text-white mb-4 tracking-tight"
         >
-          Where in the world are you open to?
-        </motion.h1>
-        
-        <motion.div 
-          variants={containerVariants}
-          initial="hidden"
-          animate="show"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full mt-8"
-        >
-          {regions.map((region) => {
-            const isSelected = selectedRegions.includes(region.id);
-            
+          What exactly do you want to study?
+        </motion.h2>
+      </div>
+      
+      <motion.div 
+        variants={containerVariants}
+        initial="hidden"
+        animate="show"
+        className="flex flex-col gap-6 w-full max-w-2xl mx-auto z-10"
+      >
+        <motion.div variants={itemVariants}>
+          <Combobox value={coreDiscipline} onChange={handleSelect}>
+            <div className="relative mt-1">
+              {/* Raycast Style Search Bar */}
+              <div className="relative w-full cursor-text rounded-2xl bg-[#0d0d0d] border border-white/10 text-left shadow-[0_0_15px_rgba(255,255,255,0.05)] focus-within:shadow-[0_0_30px_rgba(124,58,237,0.2)] focus-within:border-[#7C3AED] transition-all duration-500 flex items-center group h-16 md:h-20">
+                <Search className="absolute left-6 w-6 h-6 text-zinc-500 group-focus-within:text-[#7C3AED] transition-colors" />
+                <Combobox.Input
+                  className="w-full h-full border-none pl-16 pr-6 text-lg md:text-xl leading-5 text-white bg-transparent outline-none placeholder-zinc-600 focus:ring-0"
+                  displayValue={(major: string) => major || ''}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="e.g., Artificial Intelligence, Corporate Finance, Neuroscience..."
+                />
+              </div>
+
+              <Transition
+                as={Fragment}
+                leave="transition ease-in duration-100"
+                leaveFrom="opacity-100"
+                leaveTo="opacity-0"
+                afterLeave={() => setQuery('')}
+              >
+                <Combobox.Options className="absolute mt-4 max-h-80 w-full overflow-auto rounded-2xl bg-[#121212] border border-white/10 py-2 text-base shadow-[0_0_40px_rgba(0,0,0,0.5)] ring-1 ring-black/5 focus:outline-none sm:text-sm z-50">
+                  {filteredMajors.length === 0 && query !== '' ? (
+                    <div className="relative cursor-default select-none py-4 px-6 text-zinc-500">
+                      No specific majors found for "{query}". You can still select it or try a different term.
+                      <button 
+                        onClick={() => handleSelect(query)}
+                        className="block mt-2 text-[#7C3AED] hover:underline"
+                      >
+                        Use "{query}" anyway
+                      </button>
+                    </div>
+                  ) : (
+                    filteredMajors.map((major, idx) => (
+                      <Combobox.Option
+                        key={idx}
+                        className={({ active }) =>
+                          cn(
+                            "relative cursor-pointer select-none py-3 pl-6 pr-6 transition-colors",
+                            active ? "bg-[#7C3AED]/20 text-white" : "text-zinc-400"
+                          )
+                        }
+                        value={major}
+                      >
+                        {({ selected }) => (
+                          <span className={cn("block truncate text-lg", selected ? "font-medium text-[#7C3AED]" : "font-normal")}>
+                            {major}
+                          </span>
+                        )}
+                      </Combobox.Option>
+                    ))
+                  )}
+                </Combobox.Options>
+              </Transition>
+            </div>
+          </Combobox>
+        </motion.div>
+
+        {/* Minimalist Pills */}
+        <motion.div variants={itemVariants} className="flex justify-center gap-3">
+          {['STEM', 'Business', 'Arts'].map((pill) => {
+            const isSelected = coreDiscipline === pill;
             return (
-              <motion.div
-                key={region.id}
-                variants={itemVariants}
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => toggleRegion(region.id)}
+              <button
+                key={pill}
+                onClick={() => handlePillClick(pill)}
                 className={cn(
-                  "relative h-48 rounded-2xl overflow-hidden cursor-pointer group transition-all duration-300",
-                  isSelected ? "ring-2 ring-[#7C3AED] ring-offset-4 ring-offset-[#0A0A0A]" : "hover:ring-1 hover:ring-white/30"
+                  "px-4 py-1.5 rounded-full border transition-all duration-300 backdrop-blur-md text-xs",
+                  isSelected 
+                    ? "bg-[#7C3AED] border-[#7C3AED] text-white shadow-[0_0_15px_rgba(124,58,237,0.4)]"
+                    : "border-white/10 bg-white/[0.02] text-zinc-500 hover:text-white hover:border-white/30 hover:bg-white/[0.05]"
                 )}
               >
-                {/* Background Image */}
-                <div 
-                  className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
-                  style={{ backgroundImage: `url(${region.image})` }}
-                />
-                
-                {/* Overlays */}
-                <div className={cn(
-                  "absolute inset-0 transition-colors duration-300",
-                  isSelected 
-                    ? "bg-[#7C3AED]/40 mix-blend-multiply" 
-                    : "bg-black/60 group-hover:bg-black/40"
-                )} />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                
-                {/* Content */}
-                <div className="absolute inset-0 p-6 flex flex-col justify-end">
-                  <h3 className="text-xl font-semibold text-white tracking-tight">
-                    {region.label}
-                  </h3>
-                  
-                  {/* Selected Indicator */}
-                  <div className={cn(
-                    "absolute top-4 right-4 w-6 h-6 rounded-full border flex items-center justify-center transition-all duration-300",
-                    isSelected 
-                      ? "bg-[#7C3AED] border-[#7C3AED]" 
-                      : "border-white/30 bg-black/20 backdrop-blur-md"
-                  )}>
-                    {isSelected && (
-                      <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                      </svg>
-                    )}
-                  </div>
-                </div>
-              </motion.div>
+                Browse {pill}
+              </button>
             );
           })}
         </motion.div>
-      </div>
+      </motion.div>
 
       {/* Continue Button */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.4 }}
-        className="fixed bottom-12 left-0 right-0 flex justify-center z-20"
+        animate={{ opacity: coreDiscipline ? 1 : 0, y: coreDiscipline ? 0 : 20 }}
+        transition={{ duration: 0.3 }}
+        className="fixed bottom-12 left-0 right-0 flex justify-center z-20 pointer-events-none"
       >
         <button
           onClick={handleContinue}
-          disabled={selectedRegions.length === 0}
+          disabled={!coreDiscipline}
           className={cn(
-            "px-8 py-4 rounded-full font-medium transition-all duration-300 backdrop-blur-md flex items-center gap-2",
-            selectedRegions.length === 0 
-              ? "bg-white/5 text-zinc-500 cursor-not-allowed border border-white/5" 
-              : "bg-white text-black hover:bg-zinc-200 hover:scale-105 shadow-[0_0_40px_rgba(255,255,255,0.2)]"
+            "px-8 py-4 rounded-full font-medium transition-all duration-300 backdrop-blur-md flex items-center gap-2 pointer-events-auto",
+            coreDiscipline 
+              ? "bg-white text-black hover:bg-zinc-200 hover:scale-105 shadow-[0_0_40px_rgba(255,255,255,0.2)]"
+              : "bg-white/10 text-white/30 cursor-not-allowed"
           )}
         >
           Continue

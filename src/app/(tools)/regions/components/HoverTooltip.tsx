@@ -27,14 +27,19 @@ export default function HoverTooltip({ university }: Props) {
       >
         <div className="flex items-center gap-[8px] mb-[4px]">
           <span className="text-[14px] font-medium" style={{ color: '#ffffff' }}>{university.name}</span>
+          {university.global_ranking && university.global_ranking !== 9999 && (
+            <span className="text-[10px] px-[8px] py-[2px] rounded-full font-medium" style={{ background: '#f59e0b', color: '#ffffff' }}>
+              QS #{university.global_ranking}
+            </span>
+          )}
           {university.matchScore !== undefined && (
             <span className="text-[10px] px-[8px] py-[2px] rounded-full font-medium" style={{ background: '#7C3AED', color: '#ffffff' }}>
               {university.matchScore}%
             </span>
           )}
         </div>
-        <div className="text-[12px]" style={{ color: '#6b7280' }}>
-          {university.city}, {university.country}
+        <div className="text-[12px] text-zinc-400 mt-[2px] leading-tight">
+          {university.country}
         </div>
       </div>
     </motion.div>

@@ -23,10 +23,7 @@ export default function MapWrapper() {
         fontFamily: 'var(--font-geist-sans)'
       }}
     >
-      <Link href="/" className="absolute top-[16px] left-[24px] z-[100] font-bold tracking-tight text-xl text-white flex items-center gap-2 cursor-pointer transition-opacity hover:opacity-80">
-        <div className="w-2.5 h-2.5 rounded-full bg-indigo-500 shadow-[0_0_12px_rgba(99,102,241,0.8)]" />
-        UniOS
-      </Link>
+
       <RegionsMap />
     </motion.div>
   )

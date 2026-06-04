@@ -11,11 +11,13 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-const objectives = [
-  "Corporate/Industry track",
-  "Academic/Research track",
-  "Founder/Startup ecosystem",
-  "Keep my options open"
+const regions = [
+  { id: "Europe", label: "Europe", image: "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&q=80&w=800" },
+  { id: "United Kingdom", label: "United Kingdom", image: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&q=80&w=800" },
+  { id: "North America", label: "North America", image: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&q=80&w=800" },
+  { id: "Middle East & Asia", label: "Middle East & Asia", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&q=80&w=800" },
+  { id: "Africa", label: "Africa", image: "https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&q=80&w=800" },
+  { id: "Open to Anywhere", label: "Open to Anywhere", image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80&w=800" }
 ];
 
 const containerVariants = {
@@ -29,10 +31,9 @@ const containerVariants = {
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, scale: 0.95, y: 10 },
+  hidden: { opacity: 0, y: 20 },
   show: { 
     opacity: 1, 
-    scale: 1,
     y: 0,
     transition: {
       type: "spring" as const,
@@ -42,14 +43,33 @@ const itemVariants = {
   }
 };
 
-export default function OnboardingStep5() {
-  const [selectedObjective, setSelectedObjective] = useState<string | null>(null);
+export default function OnboardingStep3() {
+  const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
   const router = useRouter();
-  const setPrimaryObjective = useOnboardingStore((state) => state.setPrimaryObjective);
+  const setTargetRegions = useOnboardingStore((state) => state.setTargetRegions);
+
+  const toggleRegion = (id: string) => {
+    if (id === "Open to Anywhere") {
+      if (selectedRegions.includes("Open to Anywhere")) {
+        setSelectedRegions([]);
+      } else {
+        setSelectedRegions(["Open to Anywhere"]);
+      }
+      return;
+    }
+
+    setSelectedRegions(prev => {
+      const withoutAnywhere = prev.filter(r => r !== "Open to Anywhere");
+      if (withoutAnywhere.includes(id)) {
+        return withoutAnywhere.filter(r => r !== id);
+      }
+      return [...withoutAnywhere, id];
+    });
+  };
 
   const handleContinue = () => {
-    if (!selectedObjective) return;
-    setPrimaryObjective(selectedObjective);
+    if (selectedRegions.length === 0) return;
+    setTargetRegions(selectedRegions);
     router.push('/onboarding/step-6');
   };
 
@@ -61,56 +81,74 @@ export default function OnboardingStep5() {
       transition={{ duration: 0.5 }}
       className="min-h-screen bg-[#0A0A0A] text-zinc-400 flex flex-col items-center justify-center p-6 relative overflow-hidden"
     >
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#7C3AED]/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#7C3AED]/5 rounded-full blur-[150px] pointer-events-none" />
 
-      <div className="text-center mb-16 z-10 w-full max-w-4xl mx-auto flex flex-col items-center mt-8">
+      <div className="text-center mb-12 z-10 w-full max-w-5xl mx-auto flex flex-col items-center mt-8">
         <motion.h1 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: "easeOut" }}
-          className="text-4xl md:text-5xl font-bold text-white mb-12 tracking-tight"
+          className="text-4xl md:text-5xl font-bold text-white mb-6 tracking-tight"
         >
-          What is the primary goal of this degree?
+          Where in the world are you open to?
         </motion.h1>
         
         <motion.div 
           variants={containerVariants}
           initial="hidden"
           animate="show"
-          className="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-2xl mt-8"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full mt-8"
         >
-          {objectives.map((objective) => {
-            const isSelected = selectedObjective === objective;
-            const isOtherSelected = selectedObjective && !isSelected;
+          {regions.map((region) => {
+            const isSelected = selectedRegions.includes(region.id);
             
             return (
               <motion.div
-                key={objective}
+                key={region.id}
                 variants={itemVariants}
-                whileHover={!selectedObjective ? { scale: 1.02 } : {}}
-                whileTap={!selectedObjective ? { scale: 0.98 } : {}}
-                onClick={() => setSelectedObjective(objective)}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                onClick={() => toggleRegion(region.id)}
                 className={cn(
-                  "relative rounded-2xl border p-8 cursor-pointer text-center backdrop-blur-md transition-all duration-300 flex flex-col justify-center min-h-[140px]",
-                  // Base & Hover States (when nothing is selected yet)
-                  !isSelected && !selectedObjective && "border-white/10 bg-white/[0.03] hover:border-white/30 hover:bg-white/[0.08]",
-                  // Dimmed State (when another card is selected)
-                  isOtherSelected && "border-white/5 bg-white/[0.01] opacity-40 scale-[0.98]",
-                  // Active / Selected State
-                  isSelected && "border-[#7C3AED]/50 bg-[#7C3AED]/20 shadow-[0_0_40px_rgba(124,58,237,0.15)] scale-[0.98]"
+                  "relative h-48 rounded-2xl overflow-hidden cursor-pointer group transition-all duration-300",
+                  isSelected ? "ring-2 ring-[#7C3AED] ring-offset-4 ring-offset-[#0A0A0A]" : "hover:ring-1 hover:ring-white/30"
                 )}
               >
-                {/* Inner glowing edge for selected state */}
-                {isSelected && (
-                  <div className="absolute inset-0 rounded-2xl border border-[#7C3AED]/40 pointer-events-none" />
-                )}
+                {/* Background Image */}
+                <div 
+                  className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
+                  style={{ backgroundImage: `url(${region.image})` }}
+                />
                 
-                <h3 className={cn(
-                  "text-xl font-medium tracking-tight transition-colors duration-300",
-                  isSelected ? "text-white" : "text-zinc-300"
-                )}>
-                  {objective}
-                </h3>
+                {/* Overlays */}
+                <div className={cn(
+                  "absolute inset-0 transition-colors duration-300",
+                  isSelected 
+                    ? "bg-[#7C3AED]/40 mix-blend-multiply" 
+                    : "bg-black/60 group-hover:bg-black/40"
+                )} />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                
+                {/* Content */}
+                <div className="absolute inset-0 p-6 flex flex-col justify-end">
+                  <h3 className="text-xl font-semibold text-white tracking-tight">
+                    {region.label}
+                  </h3>
+                  
+                  {/* Selected Indicator */}
+                  <div className={cn(
+                    "absolute top-4 right-4 w-6 h-6 rounded-full border flex items-center justify-center transition-all duration-300",
+                    isSelected 
+                      ? "bg-[#7C3AED] border-[#7C3AED]" 
+                      : "border-white/30 bg-black/20 backdrop-blur-md"
+                  )}>
+                    {isSelected && (
+                      <svg className="w-3.5 h-3.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                      </svg>
+                    )}
+                  </div>
+                </div>
               </motion.div>
             );
           })}
@@ -126,10 +164,10 @@ export default function OnboardingStep5() {
       >
         <button
           onClick={handleContinue}
-          disabled={!selectedObjective}
+          disabled={selectedRegions.length === 0}
           className={cn(
             "px-8 py-4 rounded-full font-medium transition-all duration-300 backdrop-blur-md flex items-center gap-2",
-            !selectedObjective 
+            selectedRegions.length === 0 
               ? "bg-white/5 text-zinc-500 cursor-not-allowed border border-white/5" 
               : "bg-white text-black hover:bg-zinc-200 hover:scale-105 shadow-[0_0_40px_rgba(255,255,255,0.2)]"
           )}

@@ -8,6 +8,7 @@ import { University } from "@/types/university";
 import { calculateMatchScore, UserParams } from "@/utils/matchingEngine";
 import GlobalHeader from "@/components/GlobalHeader";
 import { useProfileStore } from "@/store/useProfileStore";
+import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import Link from "next/link";
@@ -28,14 +29,15 @@ export default function ResultsPage() {
 }
 
 function ResultsContent() {
-  const userParams = useProfileStore();
+  const { matched_universities } = useOnboardingStore();
 
-  const scoredUniversities = universitiesDB.map(uni => {
+  // The engine already ranked and curated them, so we just map them directly!
+  const scoredUniversities = matched_universities.map((uni, index) => {
     return {
       ...uni,
-      matchPercentage: calculateMatchScore(uni, userParams)
+      matchPercentage: 99 - (index * 4) // Dynamic match decay since they are already top 5
     };
-  }).sort((a, b) => b.matchPercentage - a.matchPercentage);
+  });
 
   return (
     <div className="min-h-screen bg-[#050408] text-white pt-32 pb-24 px-6 md:px-12 selection:bg-white/30 selection:text-white">
@@ -172,27 +174,24 @@ function UniCard({ uni, index }: { uni: ScoredUniversity; index: number }) {
             <div className="flex flex-col gap-6 pt-6 border-t border-white/10 text-sm mt-4">
               <div className="flex gap-8">
                 <div>
-                  <span className="block text-white/40 text-xs mb-1.5 font-medium uppercase tracking-widest">Acceptance</span>
-                  <span className="text-white/90 font-medium text-base">{uni.acceptance_rate ?? "—"}%</span>
+                  <span className="block text-white/40 text-xs mb-1.5 font-medium uppercase tracking-widest">Ranking</span>
+                  <span className="text-white/90 font-medium text-base">{uni.global_ranking ?? "—"}</span>
                 </div>
                 <div>
                   <span className="block text-white/40 text-xs mb-1.5 font-medium uppercase tracking-widest">Ecosystem</span>
-                  <span className="text-white/90 font-medium text-base capitalize">{uni.ecosystem.replace('_', ' ')}</span>
+                  <span className="text-white/90 font-medium text-base capitalize">{uni.ecosystem ? uni.ecosystem.replace('_', ' ') : 'N/A'}</span>
                 </div>
                 <div>
-                  <span className="block text-white/40 text-xs mb-1.5 font-medium uppercase tracking-widest">Tuition</span>
-                  <span className="text-white/90 font-medium text-base">{uni.annual_tuition_eur === 0 ? "Free" : uni.annual_tuition_eur ? `€${uni.annual_tuition_eur.toLocaleString()}/yr` : "N/A"}</span>
+                  <span className="block text-white/40 text-xs mb-1.5 font-medium uppercase tracking-widest">Type</span>
+                  <span className="text-white/90 font-medium text-base">Top Match</span>
                 </div>
               </div>
               
               <div>
-                <span className="block text-white/40 text-xs mb-2 font-medium uppercase tracking-widest">Core Disciplines</span>
+                <span className="block text-white/40 text-xs mb-2 font-medium uppercase tracking-widest">Tags</span>
                 <div className="flex flex-wrap gap-2 overflow-hidden">
-                  {uni.core_disciplines.slice(0, 3).map((disc) => (
-                    <span key={disc} className="px-3 py-1 rounded-md bg-white/5 border border-white/10 text-xs text-zinc-300 font-medium">
-                      {disc}
-                    </span>
-                  ))}
+                  <span className="px-3 py-1 rounded-md bg-white/5 border border-white/10 text-xs text-zinc-300 font-medium">Verified by UniOS</span>
+                  <span className="px-3 py-1 rounded-md bg-[#7C3AED]/20 border border-[#7C3AED]/30 text-xs text-[#7C3AED] font-medium">Curated Match</span>
                 </div>
               </div>
             </div>
