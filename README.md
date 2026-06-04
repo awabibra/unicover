@@ -2,7 +2,7 @@
 
 welcome to my project, unicover. 
 
-i built this to help international students figure out which universities in Europe, the UK, and MENA actually make sense for them based on vibe, tuition, and location (instead of just looking at generic rankings).
+i built this to help international students figure out which universities in Europe, the UK, and MENA actually make sense for them based on their applicant data. The project includes 600+ QS ranked universities.
 
 ### tech stack 🛠️
 - **Next.js** (React)
