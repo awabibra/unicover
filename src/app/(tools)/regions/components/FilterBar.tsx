@@ -35,9 +35,9 @@ export default function FilterBar({ onFilterChange }: Props) {
           >
             <option style={{ background: '#1a1a1a', color: '#ffffff' }} value="All Regions">All Regions</option>
             <option style={{ background: '#1a1a1a', color: '#ffffff' }} value="Europe">Europe</option>
-            <option style={{ background: '#1a1a1a', color: '#ffffff' }} value="UK">UK</option>
-            <option style={{ background: '#1a1a1a', color: '#ffffff' }} value="Middle East">Middle East</option>
-            <option style={{ background: '#1a1a1a', color: '#ffffff' }} value="USA">USA</option>
+            <option style={{ background: '#1a1a1a', color: '#ffffff' }} value="Asia">Asia</option>
+            <option style={{ background: '#1a1a1a', color: '#ffffff' }} value="Africa">Africa</option>
+            <option style={{ background: '#1a1a1a', color: '#ffffff' }} value="Pacific">Pacific</option>
           </select>
         </div>
 

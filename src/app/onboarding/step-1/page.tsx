@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, Fragment } from "react";
+import { Fragment } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
-import { Combobox, Listbox, Transition } from '@headlessui/react';
+import { Listbox, Transition } from '@headlessui/react';
 import { ChevronDown } from "lucide-react";
-import { countries } from "@/lib/countries";
+import { CountryCombobox } from "@/components/CountryCombobox";
+import type { DegreeLevel } from "@/types/university";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -30,80 +31,15 @@ const itemVariants = {
   }
 };
 
-const degreeLevels = ["Bachelor's", "Master's", "PhD"];
+const degreeLevels: DegreeLevel[] = ["Bachelor's"];
 const intakeOptions = ["Fall 2026", "Spring 2027", "Fall 2027+"];
 const ageOptions = ["Under 18", "18-21", "22-25", "26-30", "31+"];
-
-function CountryCombobox({ value, onChange, label }: { value: string | null, onChange: (val: string) => void, label: string }) {
-  const [query, setQuery] = useState('')
-
-  const filteredCountries = query === ''
-    ? countries
-    : countries.filter((country) =>
-        country.toLowerCase().replace(/\s+/g, '').includes(query.toLowerCase().replace(/\s+/g, ''))
-      )
-
-  return (
-    <motion.div variants={itemVariants} className="flex flex-col gap-3">
-      <label className="text-sm text-zinc-500 uppercase tracking-widest font-medium">{label}</label>
-      <Combobox value={value} onChange={onChange}>
-        <div className="relative mt-1">
-          <div className="relative w-full cursor-text rounded-xl bg-white/[0.03] border border-white/10 text-left shadow-md focus-within:border-[#7C3AED] focus-within:ring-1 focus-within:ring-[#7C3AED] transition-colors flex items-center group hover:bg-white/10">
-            <Combobox.Input
-              className="w-full border-none py-3 pl-4 pr-10 text-sm leading-5 text-white bg-transparent outline-none placeholder-zinc-500 focus:ring-0"
-              displayValue={(country: string | null) => country || ''}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search country..."
-            />
-            <Combobox.Button className="absolute inset-y-0 right-0 flex items-center pr-4">
-              <ChevronDown className="h-4 w-4 text-zinc-400 group-hover:text-white transition-colors" aria-hidden="true" />
-            </Combobox.Button>
-          </div>
-          <Transition
-            as={Fragment}
-            leave="transition ease-in duration-100"
-            leaveFrom="opacity-100"
-            leaveTo="opacity-0"
-            afterLeave={() => setQuery('')}
-          >
-            <Combobox.Options className="absolute mt-2 max-h-60 w-full overflow-auto rounded-xl bg-[#121212] border border-white/10 py-1 text-base shadow-[0_0_40px_rgba(0,0,0,0.5)] ring-1 ring-black/5 focus:outline-none sm:text-sm z-50">
-              {filteredCountries.length === 0 && query !== '' ? (
-                <div className="relative cursor-default select-none py-2 px-4 text-zinc-500">
-                  Nothing found.
-                </div>
-              ) : (
-                filteredCountries.map((country, idx) => (
-                  <Combobox.Option
-                    key={idx}
-                    className={({ active }) =>
-                      cn(
-                        "relative cursor-pointer select-none py-2.5 pl-4 pr-4 transition-colors",
-                        active ? "bg-[#7C3AED]/20 text-white" : "text-zinc-400"
-                      )
-                    }
-                    value={country}
-                  >
-                    {({ selected }) => (
-                      <span className={cn("block truncate", selected ? "font-medium text-[#7C3AED]" : "font-normal")}>
-                        {country}
-                      </span>
-                    )}
-                  </Combobox.Option>
-                ))
-              )}
-            </Combobox.Options>
-          </Transition>
-        </div>
-      </Combobox>
-    </motion.div>
-  )
-}
 
 function SimpleDropdown({ value, onChange, label, options }: { value: string | null, onChange: (val: string) => void, label: string, options: string[] }) {
   return (
     <motion.div variants={itemVariants} className="flex flex-col gap-3">
       <label className="text-sm text-zinc-500 uppercase tracking-widest font-medium">{label}</label>
-      <Listbox value={value} onChange={onChange}>
+      <Listbox value={value ?? undefined} onChange={onChange}>
         <div className="relative mt-1">
           <Listbox.Button className="relative w-full cursor-pointer rounded-xl bg-white/[0.03] border border-white/10 text-left shadow-md py-3 pl-4 pr-10 text-sm leading-5 text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#7C3AED] group">
             <span className={cn("block truncate", !value && "text-zinc-500")}>{value || `Select ${label.toLowerCase()}...`}</span>
@@ -150,11 +86,19 @@ export default function OnboardingStep1() {
   const degreeLevel = useOnboardingStore((state) => state.degree_level);
   const setDegreeLevel = useOnboardingStore((state) => state.setDegreeLevel);
   
-  const citizenship = useOnboardingStore((state) => state.citizenship);
-  const setCitizenship = useOnboardingStore((state) => state.setCitizenship);
+  const citizenshipCountryCode = useOnboardingStore(
+    (state) => state.citizenship_country_code,
+  );
+  const setCitizenshipCountryCode = useOnboardingStore(
+    (state) => state.setCitizenshipCountryCode,
+  );
   
-  const residency = useOnboardingStore((state) => state.residency);
-  const setResidency = useOnboardingStore((state) => state.setResidency);
+  const residencyCountryCode = useOnboardingStore(
+    (state) => state.residency_country_code,
+  );
+  const setResidencyCountryCode = useOnboardingStore(
+    (state) => state.setResidencyCountryCode,
+  );
 
   const targetIntake = useOnboardingStore((state) => state.target_intake);
   const setTargetIntake = useOnboardingStore((state) => state.setTargetIntake);
@@ -166,12 +110,22 @@ export default function OnboardingStep1() {
   const setHasUniversityCredits = useOnboardingStore((state) => state.setHasUniversityCredits);
 
   const handleContinue = () => {
-    if (!degreeLevel || !citizenship || !residency || !targetIntake || !ageBracket) return;
-    if (degreeLevel === "Bachelor's" && hasUniversityCredits === null) return;
+    if (
+      !citizenshipCountryCode
+      || !residencyCountryCode
+      || !targetIntake
+      || !ageBracket
+    ) return;
+    if (hasUniversityCredits === null) return;
     router.push('/onboarding/step-2');
   };
 
-  const isComplete = degreeLevel && citizenship && residency && targetIntake && ageBracket && (degreeLevel !== "Bachelor's" || hasUniversityCredits !== null);
+  const isComplete =
+    citizenshipCountryCode &&
+    residencyCountryCode &&
+    targetIntake &&
+    ageBracket &&
+    hasUniversityCredits !== null;
 
   return (
     <motion.div exit={{ opacity: 0, y: -10 }} className="min-h-screen bg-[#0A0A0A] text-zinc-400 flex flex-col items-center justify-center p-6 relative overflow-hidden pb-32">
@@ -255,15 +209,15 @@ export default function OnboardingStep1() {
         {/* Citizenship Combobox */}
         <CountryCombobox 
           label="Citizenship (Passport)" 
-          value={citizenship} 
-          onChange={setCitizenship} 
+          value={citizenshipCountryCode}
+          onChange={setCitizenshipCountryCode}
         />
 
         {/* Residency Combobox */}
         <CountryCombobox 
           label="Current Legal Residency" 
-          value={residency} 
-          onChange={setResidency} 
+          value={residencyCountryCode}
+          onChange={setResidencyCountryCode}
         />
 
         <div className="flex flex-col md:flex-row gap-6 w-full">

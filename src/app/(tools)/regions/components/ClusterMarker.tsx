@@ -2,16 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { UniversityPin } from '@/types/university'
-
-type FullUniversityPin = UniversityPin & {
-  acceptance_rate: number | null
-  annual_tuition_eur: number | null
-  ecosystem: string
-  rigor: string
-  core_disciplines: string[]
-  image_url: string | null
-}
+import type { FullUniversityPin } from '@/types/university'
 
 interface Props {
   universities: FullUniversityPin[]

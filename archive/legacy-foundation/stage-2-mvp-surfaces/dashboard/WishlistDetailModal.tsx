@@ -1,12 +1,12 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { FullUniversityPin } from '@/types/university'
 import { usePipelineStore } from '@/store/usePipelineStore'
 import { 
   Building2, MapPin, 
-  BookOpen, Target, 
+  BookOpen,
   Wallet, CheckCircle2,
   XCircle, Quote, TrendingUp
 } from 'lucide-react'
@@ -18,31 +18,7 @@ function cn(...inputs: ClassValue[]) {
 }
 
 const AnimatedCounter = ({ value, className }: { value: number, className?: string }) => {
-  const [count, setCount] = useState(0);
-
-  useEffect(() => {
-    let start = 0;
-    const end = value;
-    if (start === end) {
-      setCount(end);
-      return;
-    }
-    const duration = 1500;
-    const startTime = Date.now();
-    
-    const tick = () => {
-      const now = Date.now();
-      const progress = Math.min((now - startTime) / duration, 1);
-      const easeProgress = 1 - Math.pow(1 - progress, 3);
-      setCount(Math.floor(easeProgress * end));
-      if (progress < 1) {
-        requestAnimationFrame(tick);
-      }
-    };
-    requestAnimationFrame(tick);
-  }, [value]);
-
-  return <span className={className}>{count}</span>;
+  return <span className={className}>{value}</span>;
 }
 
 const CircularProgress = ({ value, max, color, label, sublabel, formatValue }: { value: number, max: number, color: string, label: string, sublabel?: string, formatValue?: (val: number) => string }) => {
@@ -132,7 +108,7 @@ interface Props {
 }
 
 export default function WishlistDetailModal({ university, onClose }: Props) {
-  const { savedUniversities, removeUniversity } = usePipelineStore()
+  const { removeUniversity } = usePipelineStore()
   const [activeTab, setActiveTab] = useState<'overview' | 'admissions' | 'campus'>('overview')
 
   const tabs = [

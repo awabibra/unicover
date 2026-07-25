@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Fragment, useRef, useEffect } from "react";
+import { useState, Fragment, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
@@ -9,6 +9,7 @@ import { ChevronDown } from "lucide-react";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { CurriculumType, StandardizedTest } from "@/types/university";
+import { CountryCombobox } from "@/components/CountryCombobox";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -32,21 +33,6 @@ const curriculums: CurriculumType[] = [
   'National Curriculum (Percentage %)', 
   'European (Abitur/Matura)', 
   'French Baccalauréat'
-];
-
-const undergradRegions = [
-  'US / Canada',
-  'UK / Commonwealth',
-  'Europe (Bologna System)',
-  'Middle East / Asia / Other'
-];
-
-const ukGrades = [
-  'First-Class Honours (1st)', 
-  'Upper Second-Class (2:1)', 
-  'Lower Second-Class (2:2)', 
-  'Third-Class', 
-  'Pass'
 ];
 
 const containerVariants = {
@@ -129,7 +115,7 @@ const CustomSlider = ({
 
 function SimpleDropdown({ value, onChange, label, options }: { value: string | null, onChange: (val: string) => void, label: string, options: string[] }) {
   return (
-    <Listbox value={value} onChange={onChange}>
+    <Listbox value={value ?? undefined} onChange={onChange}>
       <div className="relative w-full">
         <Listbox.Button className="relative w-full cursor-pointer rounded-xl bg-white/[0.03] border border-white/10 text-left shadow-[0_0_15px_rgba(255,255,255,0.05)] py-[14px] pl-4 pr-10 text-base leading-5 text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#7C3AED] group">
           <span className={cn("block truncate", !value && "text-zinc-500")}>{value || `Select ${label.toLowerCase()}...`}</span>
@@ -172,22 +158,19 @@ function SimpleDropdown({ value, onChange, label, options }: { value: string | n
 
 export default function OnboardingStep4() {
   const router = useRouter();
-  
-  const degreeLevel = useOnboardingStore((state) => state.degree_level);
-  
-  // Bachelor's State
+
+  const diplomaCountryCode = useOnboardingStore(
+    (state) => state.diploma_country_code,
+  );
+  const setDiplomaCountryCode = useOnboardingStore(
+    (state) => state.setDiplomaCountryCode,
+  );
   const curriculum = useOnboardingStore((state) => state.curriculum);
   const setCurriculum = useOnboardingStore((state) => state.setCurriculum);
   const academicScore = useOnboardingStore((state) => state.academic_score);
   const setAcademicScore = useOnboardingStore((state) => state.setAcademicScore);
   const academicGrades = useOnboardingStore((state) => state.academic_grades);
   const setAcademicGrades = useOnboardingStore((state) => state.setAcademicGrades);
-
-  // Postgrad State
-  const undergradRegion = useOnboardingStore((state) => state.undergrad_region);
-  const setUndergradRegion = useOnboardingStore((state) => state.setUndergradRegion);
-  const undergradGrade = useOnboardingStore((state) => state.undergrad_grade);
-  const setUndergradGrade = useOnboardingStore((state) => state.setUndergradGrade);
 
   const standardizedTest = useOnboardingStore((state) => state.standardized_test);
   const setStandardizedTest = useOnboardingStore((state) => state.setStandardizedTest);
@@ -196,17 +179,12 @@ export default function OnboardingStep4() {
   const setStrongestSubjects = useOnboardingStore((state) => state.setStrongestSubjects);
 
   const [query, setQuery] = useState('');
-  const [hasTest, setHasTest] = useState<boolean | null>(null);
+  const [hasTest, setHasTest] = useState<boolean | null>(
+    standardizedTest?.type && standardizedTest.type !== 'None' ? true : null,
+  );
 
-  const isBachelor = degreeLevel === "Bachelor's";
-  const testOptions = isBachelor ? ['SAT', 'ACT'] : ['GRE', 'GMAT'];
-  const testLabel = isBachelor ? "Have you taken the SAT or ACT?" : "Have you taken the GRE or GMAT?";
-
-  useEffect(() => {
-    if (standardizedTest?.type && standardizedTest.type !== 'None') {
-      setHasTest(true);
-    }
-  }, [standardizedTest]);
+  const testOptions: StandardizedTest['type'][] = ['SAT', 'ACT'];
+  const testLabel = "Have you taken the SAT or ACT?";
 
   const filteredCurriculums = query === ''
     ? curriculums
@@ -223,14 +201,9 @@ export default function OnboardingStep4() {
   };
 
   const handleContinue = () => {
-    if (isBachelor) {
-      if (!curriculum) return;
-      if (curriculum === 'British A-Levels/IGCSE' && academicGrades.filter(g => g).length !== 3) return;
-      if (curriculum !== 'British A-Levels/IGCSE' && (academicScore === null || isNaN(academicScore))) return;
-    } else {
-      if (!undergradRegion) return;
-      if (!undergradGrade) return;
-    }
+    if (!diplomaCountryCode || !curriculum) return;
+    if (curriculum === 'British A-Levels/IGCSE' && academicGrades.filter(g => g).length !== 3) return;
+    if (curriculum !== 'British A-Levels/IGCSE' && (academicScore === null || isNaN(academicScore))) return;
 
     if (hasTest === null) return;
     if (hasTest === true && (!standardizedTest?.type || standardizedTest.type === 'None' || !standardizedTest.score)) return;
@@ -244,12 +217,17 @@ export default function OnboardingStep4() {
     router.push('/onboarding/step-5');
   };
 
-  const isComplete = (
-    (isBachelor && curriculum && (curriculum === 'British A-Levels/IGCSE' ? academicGrades.filter(g => g).length === 3 : academicScore !== null)) ||
-    (!isBachelor && undergradRegion && undergradGrade)
+  const isComplete = Boolean((
+    diplomaCountryCode
+    && curriculum
+    && (
+      curriculum === 'British A-Levels/IGCSE'
+        ? academicGrades.filter(g => g).length === 3
+        : academicScore !== null
+    )
   ) && (
     hasTest === false || (hasTest === true && standardizedTest?.type && standardizedTest.type !== 'None' && standardizedTest?.score)
-  ) && selectedSubjects.length > 0;
+  ) && selectedSubjects.length > 0);
 
   const renderBachelorInput = () => {
     if (!curriculum) return null;
@@ -339,62 +317,6 @@ export default function OnboardingStep4() {
     );
   };
 
-  const renderPostgradInput = () => {
-    if (!undergradRegion) return null;
-
-    if (undergradRegion === 'UK / Commonwealth') {
-      return (
-        <motion.div 
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          className="mt-6"
-        >
-          <label className="block text-sm text-zinc-500 uppercase tracking-widest mb-3 font-medium text-center">Undergraduate Final Grade/Class</label>
-          <SimpleDropdown 
-            label="Grade"
-            options={ukGrades}
-            value={typeof undergradGrade === 'string' ? undergradGrade : null}
-            onChange={(val) => setUndergradGrade(val)}
-          />
-        </motion.div>
-      );
-    }
-
-    let minVal = 0;
-    let maxVal = 100;
-    let step = 1;
-    let labelFormat = (val: number) => val.toString();
-
-    if (undergradRegion === 'US / Canada') {
-      minVal = 0.0; maxVal = 4.33; step = 0.1;
-      labelFormat = (val: number) => val.toFixed(1);
-    } else if (undergradRegion === 'Europe (Bologna System)') {
-      minVal = 1.0; maxVal = 5.0; step = 0.1;
-      labelFormat = (val: number) => val.toFixed(1);
-    } else if (undergradRegion === 'Middle East / Asia / Other') {
-      minVal = 0; maxVal = 100; step = 1;
-      labelFormat = (val: number) => `${val}%`;
-    }
-
-    return (
-      <motion.div 
-        initial={{ opacity: 0, height: 0 }}
-        animate={{ opacity: 1, height: "auto" }}
-        className="flex flex-col gap-3 mt-4"
-      >
-        <CustomSlider 
-          title="Undergraduate Final Grade"
-          min={minVal} 
-          max={maxVal} 
-          step={step} 
-          value={typeof undergradGrade === 'number' ? undergradGrade : maxVal} 
-          onChange={(val) => setUndergradGrade(val)}
-          labelFormat={labelFormat}
-        />
-      </motion.div>
-    );
-  };
-
   return (
     <motion.div 
       initial={{ opacity: 0, x: 20 }}
@@ -412,12 +334,18 @@ export default function OnboardingStep4() {
           transition={{ duration: 0.6, ease: "easeOut" }}
           className="text-4xl md:text-5xl font-bold text-white mb-12 tracking-tight"
         >
-          {isBachelor ? "Where are you starting from?" : "Your academic foundation."}
+          Where are you starting from?
         </motion.h1>
 
         <div className="w-full max-w-md mb-8 text-left z-30">
-          {isBachelor ? (
-            <>
+          <>
+              <div className="mb-6">
+                <CountryCombobox
+                  label="Diploma country"
+                  value={diplomaCountryCode}
+                  onChange={setDiplomaCountryCode}
+                />
+              </div>
               <label className="block text-sm text-zinc-500 uppercase tracking-widest mb-3 font-medium text-center">High School Curriculum</label>
               <Combobox value={curriculum} onChange={(val) => {
                 setCurriculum(val);
@@ -482,24 +410,7 @@ export default function OnboardingStep4() {
               <AnimatePresence mode="wait">
                 {renderBachelorInput()}
               </AnimatePresence>
-            </>
-          ) : (
-            <>
-              <label className="block text-sm text-zinc-500 uppercase tracking-widest mb-3 font-medium text-center">Undergraduate University Region</label>
-              <SimpleDropdown 
-                label="Region"
-                options={undergradRegions}
-                value={undergradRegion}
-                onChange={(val) => {
-                  setUndergradRegion(val);
-                  setUndergradGrade(null);
-                }}
-              />
-              <AnimatePresence mode="wait">
-                {renderPostgradInput()}
-              </AnimatePresence>
-            </>
-          )}
+          </>
         </div>
 
         {/* Standardized Test Toggle */}
@@ -541,7 +452,10 @@ export default function OnboardingStep4() {
                       label="Test"
                       options={testOptions} 
                       value={standardizedTest?.type && standardizedTest.type !== 'None' ? standardizedTest.type : null} 
-                      onChange={(val) => setStandardizedTest({ ...standardizedTest, type: val as any, score: standardizedTest?.score || null })}
+                      onChange={(val) => setStandardizedTest({
+                        type: val as StandardizedTest['type'],
+                        score: standardizedTest?.score ?? null,
+                      })}
                     />
                   </div>
                   <div className="flex-1">
@@ -549,7 +463,10 @@ export default function OnboardingStep4() {
                       type="number"
                       placeholder="Score"
                       value={standardizedTest?.score || ''}
-                      onChange={(e) => setStandardizedTest({ ...standardizedTest, type: standardizedTest?.type as any, score: e.target.value ? parseFloat(e.target.value) : null })}
+                      onChange={(e) => setStandardizedTest({
+                        type: standardizedTest?.type ?? 'None',
+                        score: e.target.value ? parseFloat(e.target.value) : null,
+                      })}
                       className="w-full rounded-xl bg-white/[0.03] border border-white/10 py-[14px] px-4 text-white placeholder-zinc-600 focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] outline-none transition-all duration-300 shadow-[0_0_15px_rgba(255,255,255,0.05)] text-base h-[52px]"
                     />
                   </div>

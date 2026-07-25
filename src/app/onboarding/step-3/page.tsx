@@ -54,8 +54,8 @@ export default function OnboardingStep3() {
         major.toLowerCase().replace(/\s+/g, '').includes(query.toLowerCase().replace(/\s+/g, ''))
       );
 
-  const handleSelect = (major: string) => {
-    setCoreDiscipline(major);
+  const handleSelect = (major: string | null) => {
+    if (major) setCoreDiscipline(major);
   };
 
   const handleContinue = () => {
@@ -90,14 +90,14 @@ export default function OnboardingStep3() {
         className="flex flex-col gap-6 w-full max-w-2xl mx-auto z-10"
       >
         <motion.div variants={itemVariants}>
-          <Combobox value={coreDiscipline} onChange={handleSelect}>
+          <Combobox value={coreDiscipline ?? undefined} onChange={handleSelect}>
             <div className="relative mt-1">
               {/* Raycast Style Search Bar */}
               <div className="relative w-full cursor-text rounded-2xl bg-[#0d0d0d] border border-white/10 text-left shadow-[0_0_15px_rgba(255,255,255,0.05)] focus-within:shadow-[0_0_30px_rgba(124,58,237,0.2)] focus-within:border-[#7C3AED] transition-all duration-500 flex items-center group h-16 md:h-20">
                 <Search className="absolute left-6 w-6 h-6 text-zinc-500 group-focus-within:text-[#7C3AED] transition-colors" />
                 <Combobox.Input
                   className="w-full h-full border-none pl-16 pr-6 text-lg md:text-xl leading-5 text-white bg-transparent outline-none placeholder-zinc-600 focus:ring-0"
-                  displayValue={(major: string) => major || ''}
+                  displayValue={(major: string | undefined) => major || ''}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="e.g., Artificial Intelligence, Corporate Finance, Neuroscience..."
                 />
@@ -113,12 +113,12 @@ export default function OnboardingStep3() {
                 <Combobox.Options className="absolute mt-4 max-h-80 w-full overflow-auto rounded-2xl bg-[#121212] border border-white/10 py-2 text-base shadow-[0_0_40px_rgba(0,0,0,0.5)] ring-1 ring-black/5 focus:outline-none sm:text-sm z-50">
                   {filteredMajors.length === 0 && query !== '' ? (
                     <div className="relative cursor-default select-none py-4 px-6 text-zinc-500">
-                      No specific majors found for "{query}". You can still select it or try a different term.
+                      No specific majors found for “{query}”. You can still select it or try a different term.
                       <button 
                         onClick={() => handleSelect(query)}
                         className="block mt-2 text-[#7C3AED] hover:underline"
                       >
-                        Use "{query}" anyway
+                        Use “{query}” anyway
                       </button>
                     </div>
                   ) : (

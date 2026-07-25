@@ -1,7 +1,6 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { Layers } from "lucide-react";
 import Link from "next/link";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 
@@ -12,8 +11,9 @@ interface GlobalHeaderProps {
 
 export default function GlobalHeader({ containerClassName }: GlobalHeaderProps = {}) {
   const profile = useOnboardingStore();
-  const isOnboarded = !!profile.degree_level && !!profile.citizenship;
-  const dynamicLogoHref = isOnboarded ? "/dashboard/preview" : "/";
+  const isOnboarded =
+    !!profile.degree_level && !!profile.citizenship_country_code;
+  const dynamicLogoHref = isOnboarded ? "/regions" : "/";
 
   return (
     <header className={containerClassName || "fixed top-0 left-0 w-full z-50 px-6 py-6 flex justify-between items-center pointer-events-none"}>
@@ -42,27 +42,7 @@ export default function GlobalHeader({ containerClassName }: GlobalHeaderProps =
         </AnimatePresence>
       </div>
 
-      <div className="pointer-events-auto flex items-center">
-        <AnimatePresence mode="wait">
-            <motion.div
-              key="auth-profile"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-              className="flex items-center gap-4"
-            >
-              <Link
-                href="/dashboard"
-                className="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors text-zinc-300 hover:text-white backdrop-blur-md"
-              >
-                <Layers className="w-4 h-4" />
-              </Link>
-              <button className="hover:scale-105 transition-transform focus:outline-none flex items-center justify-center">
-                <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-violet-600 to-indigo-400 shadow-[0_0_12px_rgba(99,102,241,0.3)] border border-white/10" />
-              </button>
-            </motion.div>
-        </AnimatePresence>
-      </div>
+      <div className="pointer-events-auto w-9" />
     </header>
   );
 }

@@ -1,34 +1,19 @@
-import { useAuth } from '@clerk/nextjs';
-import { useMemo, useState, useEffect } from 'react';
-import { createSupabaseClient } from '../lib/supabase';
+'use client';
 
-// The Clerk JWT template must be named exactly 'supabase' in the Clerk dashboard.
-// If the template name differs, getToken will return null silently.
+import { useSession } from '@clerk/nextjs';
+import { useMemo } from 'react';
+import { createClerkBrowserSupabaseClient } from '@/lib/supabase/clerk-browser';
 
 export function useSupabase() {
-  const { getToken } = useAuth();
-  const [token, setToken] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const { isLoaded, session } = useSession();
 
-  useEffect(() => {
-    async function loadToken() {
-      try {
-        const jwt = await getToken({ template: 'supabase' });
-        setToken(jwt || null);
-      } catch (error) {
-        console.error('Error fetching Supabase token from Clerk:', error);
-        setToken(null);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadToken();
-  }, [getToken]);
+  const supabase = useMemo(
+    () =>
+      createClerkBrowserSupabaseClient(
+        async () => session?.getToken() ?? null,
+      ),
+    [session],
+  );
 
-  const supabase = useMemo(() => {
-    if (!token) return null;
-    return createSupabaseClient(token);
-  }, [token]);
-
-  return { supabase, isLoading };
+  return { supabase, isLoading: !isLoaded };
 }

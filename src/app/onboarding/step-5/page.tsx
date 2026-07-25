@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import type { DestinationRegion } from "@/types/university";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -13,12 +14,10 @@ function cn(...inputs: ClassValue[]) {
 
 const regions = [
   { id: "Europe", label: "Europe", image: "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?auto=format&fit=crop&q=80&w=800" },
-  { id: "United Kingdom", label: "United Kingdom", image: "https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&q=80&w=800" },
-  { id: "North America", label: "North America", image: "https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&q=80&w=800" },
-  { id: "Middle East & Asia", label: "Middle East & Asia", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&q=80&w=800" },
+  { id: "Asia", label: "Asia", image: "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&q=80&w=800" },
   { id: "Africa", label: "Africa", image: "https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?auto=format&fit=crop&q=80&w=800" },
-  { id: "Open to Anywhere", label: "Open to Anywhere", image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&q=80&w=800" }
-];
+  { id: "Pacific", label: "Pacific", image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&q=80&w=800" },
+] satisfies Array<{ id: DestinationRegion; label: string; image: string }>;
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -44,26 +43,16 @@ const itemVariants = {
 };
 
 export default function OnboardingStep3() {
-  const [selectedRegions, setSelectedRegions] = useState<string[]>([]);
+  const [selectedRegions, setSelectedRegions] = useState<DestinationRegion[]>([]);
   const router = useRouter();
   const setTargetRegions = useOnboardingStore((state) => state.setTargetRegions);
 
-  const toggleRegion = (id: string) => {
-    if (id === "Open to Anywhere") {
-      if (selectedRegions.includes("Open to Anywhere")) {
-        setSelectedRegions([]);
-      } else {
-        setSelectedRegions(["Open to Anywhere"]);
-      }
-      return;
-    }
-
+  const toggleRegion = (id: DestinationRegion) => {
     setSelectedRegions(prev => {
-      const withoutAnywhere = prev.filter(r => r !== "Open to Anywhere");
-      if (withoutAnywhere.includes(id)) {
-        return withoutAnywhere.filter(r => r !== id);
+      if (prev.includes(id)) {
+        return prev.filter(r => r !== id);
       }
-      return [...withoutAnywhere, id];
+      return [...prev, id];
     });
   };
 
@@ -97,7 +86,7 @@ export default function OnboardingStep3() {
           variants={containerVariants}
           initial="hidden"
           animate="show"
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full mt-8"
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 w-full mt-8"
         >
           {regions.map((region) => {
             const isSelected = selectedRegions.includes(region.id);

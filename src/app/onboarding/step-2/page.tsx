@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Fragment, useEffect } from "react";
+import { useState, Fragment } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { clsx, type ClassValue } from "clsx";
@@ -8,7 +8,7 @@ import { twMerge } from "tailwind-merge";
 import { useOnboardingStore } from "@/store/useOnboardingStore";
 import { Combobox, Listbox, Transition } from '@headlessui/react';
 import { ChevronDown, Plus, X, Check } from "lucide-react";
-import { Proficiency, SpokenLanguage, FormalEnglishCert } from "@/types/university";
+import { Proficiency, SpokenLanguage } from "@/types/university";
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -46,12 +46,17 @@ function LanguageCombobox({ value, onChange }: { value: string, onChange: (val: 
       )
 
   return (
-    <Combobox value={value} onChange={onChange}>
+    <Combobox
+      value={value}
+      onChange={(nextValue) => {
+        if (nextValue !== null) onChange(nextValue);
+      }}
+    >
       <div className="relative flex-1">
         <div className="relative w-full cursor-text rounded-xl bg-white/[0.03] border border-white/10 text-left shadow-md focus-within:border-[#7C3AED] focus-within:ring-1 focus-within:ring-[#7C3AED] transition-colors flex items-center group hover:bg-white/10 h-[52px]">
           <Combobox.Input
             className="w-full border-none pl-4 pr-10 text-sm leading-5 text-white bg-transparent outline-none placeholder-zinc-500 focus:ring-0"
-            displayValue={(lang: string) => lang || ''}
+            displayValue={(lang: string | null) => lang || ''}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Search language..."
           />
@@ -100,7 +105,7 @@ function LanguageCombobox({ value, onChange }: { value: string, onChange: (val: 
 
 function SimpleDropdown({ value, onChange, options }: { value: string | null, onChange: (val: string) => void, options: string[] }) {
   return (
-    <Listbox value={value} onChange={onChange}>
+    <Listbox value={value ?? undefined} onChange={onChange}>
       <div className="relative w-full">
         <Listbox.Button className="relative w-full cursor-pointer rounded-xl bg-white/[0.03] border border-white/10 text-left shadow-md py-3 pl-4 pr-10 text-sm leading-5 text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#7C3AED] group">
           <span className={cn("block truncate", !value && "text-zinc-500")}>{value || `Select...`}</span>
@@ -174,13 +179,6 @@ export default function OnboardingStep2() {
 
   const [hasCert, setHasCert] = useState<boolean | null>(null);
 
-  useEffect(() => {
-    if (!showEnglishCert) {
-      setHasCert(null);
-      setFormalEnglishCert(null);
-    }
-  }, [showEnglishCert, setFormalEnglishCert]);
-
   const handleContinue = () => {
     if (languages.length === 0 || languages.some(l => !l.language)) return;
     if (showEnglishCert && hasCert === null) return;
@@ -188,6 +186,8 @@ export default function OnboardingStep2() {
 
     if (showEnglishCert && hasCert === false) {
       setFormalEnglishCert({ type: 'None', score: null });
+    } else if (!showEnglishCert) {
+      setFormalEnglishCert(null);
     }
 
     router.push('/onboarding/step-3');

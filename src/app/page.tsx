@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Sparkles, ChevronRight, Globe, GraduationCap, MapPin } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import GlobalHeader from "@/components/GlobalHeader";
 import { useRouter } from "next/navigation";
 

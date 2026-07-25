@@ -1,17 +1,17 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import React, { useState } from 'react'
+import { motion } from 'framer-motion'
 import GlobalHeader from '@/components/GlobalHeader'
 import Link from 'next/link'
-import { ArrowLeft, Sparkles, Heart } from 'lucide-react'
+import { ArrowLeft, Heart } from 'lucide-react'
 
 // Heart particle component
 const FloatingHeart = ({ id, x, y, onComplete }: { id: number, x: number, y: number, onComplete: (id: number) => void }) => {
-  const randomX = (Math.random() - 0.5) * 150;
-  const randomY = -150 - Math.random() * 100;
-  const randomRotation = (Math.random() - 0.5) * 60;
-  const randomScale = 0.5 + Math.random() * 0.8;
+  const randomX = ((id * 37) % 151) - 75;
+  const randomY = -150 - ((id * 53) % 101);
+  const randomRotation = ((id * 29) % 61) - 30;
+  const randomScale = 0.5 + ((id * 17) % 81) / 100;
 
   return (
     <motion.div
@@ -35,7 +35,6 @@ const FloatingHeart = ({ id, x, y, onComplete }: { id: number, x: number, y: num
 
 export default function ComingSoonPage() {
   const [particles, setParticles] = useState<{ id: number, x: number, y: number }[]>([])
-  let nextId = 0
 
   const handlePopHearts = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -110,8 +109,8 @@ export default function ComingSoonPage() {
               </span>
             </motion.button>
             
-            <Link href="/dashboard" className="group px-8 py-5 rounded-full bg-white/5 border border-white/10 text-white font-bold tracking-widest uppercase hover:bg-white/10 transition-colors backdrop-blur-xl flex items-center gap-3">
-              <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" /> Back to Dashboard
+            <Link href="/regions" className="group px-8 py-5 rounded-full bg-white/5 border border-white/10 text-white font-bold tracking-widest uppercase hover:bg-white/10 transition-colors backdrop-blur-xl flex items-center gap-3">
+              <ArrowLeft size={18} className="group-hover:-translate-x-1 transition-transform" /> Back to Regions
             </Link>
           </div>
         </motion.div>

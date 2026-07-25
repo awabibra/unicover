@@ -2,18 +2,8 @@
 
 import { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { UniversityPin } from '@/types/university'
+import type { FullUniversityPin } from '@/types/university'
 import HoverTooltip from './HoverTooltip'
-
-type FullUniversityPin = UniversityPin & {
-  acceptance_rate: number | null
-  annual_tuition_eur: number | null
-  ecosystem: string
-  rigor: string
-  core_disciplines: string[]
-  image_url: string | null
-  global_ranking: number | null
-}
 
 interface Props {
   university: FullUniversityPin
@@ -49,12 +39,6 @@ export default function UniversityMarker({ university, pixelPosition, onSelect, 
           <HoverTooltip university={university} />
         )}
       </AnimatePresence>
-
-      {university.matchScore !== undefined && (
-        <div className="absolute bottom-[50%] mb-[8px] text-[10px] px-[8px] py-[2px] rounded-full font-medium whitespace-nowrap" style={{ background: '#7C3AED', color: '#ffffff' }}>
-          {university.matchScore}%
-        </div>
-      )}
 
       <motion.div
         className="w-[10px] h-[10px] rounded-full"
