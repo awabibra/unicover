@@ -10,24 +10,6 @@ export interface SpokenLanguage {
   proficiency: Proficiency;
 }
 
-export type CurriculumType =
-  | 'IB Diploma'
-  | 'British A-Levels/IGCSE'
-  | 'US High School Diploma (GPA)'
-  | 'National Curriculum (Percentage %)'
-  | 'European (Abitur/Matura)'
-  | 'French Baccalauréat';
-
-export interface FormalEnglishCert {
-  type: 'IELTS' | 'TOEFL' | 'Duolingo' | 'None';
-  score: number | null;
-}
-
-export interface StandardizedTest {
-  type: 'SAT' | 'ACT' | 'None';
-  score: number | null;
-}
-
 export type DegreeLevel = "Bachelor's";
 export type DestinationRegion = 'Europe' | 'Asia' | 'Africa' | 'Pacific';
 export type EcosystemType =
@@ -97,6 +79,8 @@ export type CatalogCost = {
 
 export type CatalogRequirementSet = {
   id: string;
+  route_code: string;
+  route_label: string | null;
   qualification_system: {
     code: string;
     name: string;
@@ -112,28 +96,33 @@ export type CatalogRequirementSet = {
   minimum_age: number | null;
   maximum_age: number | null;
   academic_requirements: Array<{
-    credential_name: string;
-    metric: string;
+    id: string;
+    requirement_kind:
+      | 'overall_result'
+      | 'credential_awarded'
+      | 'grade_profile';
     comparator: string;
-    threshold: number | null;
-    scale_max: number | null;
+    scale_name: string | null;
+    threshold_numeric: number | null;
+    threshold_grade: string | null;
+    required_subject_count: number | null;
+    grade_profile: string[];
     requirement_text: string | null;
   }>;
   subject_requirements: Array<{
+    id: string;
     subject_name: string;
-    minimum_grade: string | null;
-    is_required: boolean;
+    subject_level: string | null;
+    comparator: string;
+    threshold_numeric: number | null;
+    threshold_grade: string | null;
   }>;
-  language_requirements: Array<{
-    language_tag: string;
-    test_code: string;
-    minimum_overall: number | null;
-    exemption_text: string | null;
-  }>;
-  test_requirements: Array<{
-    test_code: string;
-    requirement_status: 'required' | 'optional' | 'not_required';
-    minimum_score: number | null;
+  assessment_requirements: Array<{
+    id: string;
+    category: 'language' | 'standardized';
+    assessment_name: string;
+    comparator: string;
+    threshold_numeric: number;
   }>;
 };
 

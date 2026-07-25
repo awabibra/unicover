@@ -27,9 +27,12 @@ select is(
           'program_requirement_sets',
           'program_requirement_residencies',
           'program_academic_requirements',
+          'program_grade_profile_requirements',
+          'program_subject_requirement_groups',
           'program_subject_requirements',
-          'program_language_requirements',
-          'program_test_requirements',
+          'program_assessment_requirement_groups',
+          'program_assessment_requirements',
+          'program_assessment_component_requirements',
           'catalog_sources',
           'catalog_evidence',
           'catalog_verification_events',
@@ -38,8 +41,8 @@ select is(
         ]
       )
   ),
-  20::bigint,
-  'all Stage 3 canonical catalog tables exist'
+  23::bigint,
+  'all current canonical catalog tables exist'
 );
 
 select ok(
@@ -62,9 +65,12 @@ select ok(
           'program_requirement_sets',
           'program_requirement_residencies',
           'program_academic_requirements',
+          'program_grade_profile_requirements',
+          'program_subject_requirement_groups',
           'program_subject_requirements',
-          'program_language_requirements',
-          'program_test_requirements',
+          'program_assessment_requirement_groups',
+          'program_assessment_requirements',
+          'program_assessment_component_requirements',
           'catalog_sources',
           'catalog_evidence',
           'catalog_verification_events',
@@ -119,7 +125,7 @@ select ok(
 
 select ok(
   (
-    select count(distinct table_name) = 19
+    select count(distinct table_name) = 22
     from information_schema.role_table_grants
     where table_schema = 'public'
       and grantee = 'service_role'
@@ -138,9 +144,12 @@ select ok(
           'program_requirement_sets',
           'program_requirement_residencies',
           'program_academic_requirements',
+          'program_grade_profile_requirements',
+          'program_subject_requirement_groups',
           'program_subject_requirements',
-          'program_language_requirements',
-          'program_test_requirements',
+          'program_assessment_requirement_groups',
+          'program_assessment_requirements',
+          'program_assessment_component_requirements',
           'catalog_sources',
           'catalog_evidence',
           'university_redirects',
@@ -234,9 +243,12 @@ select ok(
           'public.program_requirement_sets'::regclass,
           'public.program_requirement_residencies'::regclass,
           'public.program_academic_requirements'::regclass,
+          'public.program_grade_profile_requirements'::regclass,
+          'public.program_subject_requirement_groups'::regclass,
           'public.program_subject_requirements'::regclass,
-          'public.program_language_requirements'::regclass,
-          'public.program_test_requirements'::regclass,
+          'public.program_assessment_requirement_groups'::regclass,
+          'public.program_assessment_requirements'::regclass,
+          'public.program_assessment_component_requirements'::regclass,
           'public.catalog_evidence'::regclass,
           'public.catalog_verification_events'::regclass,
           'public.university_redirects'::regclass,
@@ -738,20 +750,23 @@ where code = 'IB_DIPLOMA';
 
 insert into public.program_academic_requirements (
   requirement_set_id,
-  credential_name,
-  metric,
+  requirement_kind,
+  grading_scale_id,
   comparator,
-  threshold,
-  scale_max
+  threshold_numeric
 )
-values (
+select
   '00000000-0000-0000-0000-000000003204',
-  'IB Diploma',
-  'points',
-  'gte',
-  34,
-  45
-);
+  'overall_result',
+  qualification_grading_scales.id,
+  'meets_or_better',
+  34
+from public.qualification_grading_scales
+join public.qualification_systems
+  on qualification_systems.id =
+    qualification_grading_scales.qualification_system_id
+where qualification_systems.code = 'IB_DIPLOMA'
+  and qualification_grading_scales.code = 'IB_TOTAL';
 
 insert into public.catalog_evidence (
   source_id,
@@ -1109,8 +1124,8 @@ select is(
 
 select is(
   (select count(*) from public.qualification_systems),
-  6::bigint,
-  'global applicant qualification identifiers remain public'
+  7::bigint,
+  'verified global applicant qualification identifiers remain public'
 );
 
 select throws_matching(

@@ -133,7 +133,12 @@ test('production catalog reads only canonical source-backed tables', async () =>
   assert.match(catalog, /\.from\('program_cost_periods'\)/);
   assert.match(catalog, /\.from\('program_requirement_sets'\)/);
   assert.match(catalog, /\.from\('program_academic_requirements'\)/);
-  assert.match(catalog, /\.from\('program_language_requirements'\)/);
+  assert.match(
+    catalog,
+    /\.from\('program_assessment_requirement_groups'\)/,
+  );
+  assert.match(catalog, /\.from\('program_assessment_requirements'\)/);
+  assert.doesNotMatch(catalog, /program_language_requirements/);
   assert.doesNotMatch(catalog, /university_profiles/);
   assert.doesNotMatch(catalog, /program_intelligence/);
   assert.doesNotMatch(catalog, /overview_description/);
@@ -165,9 +170,12 @@ test('generated database types include every normalized Stage 3 relation', async
     'program_requirement_sets',
     'program_requirement_residencies',
     'program_academic_requirements',
+    'program_grade_profile_requirements',
+    'program_subject_requirement_groups',
     'program_subject_requirements',
-    'program_language_requirements',
-    'program_test_requirements',
+    'program_assessment_requirement_groups',
+    'program_assessment_requirements',
+    'program_assessment_component_requirements',
     'catalog_sources',
     'catalog_evidence',
     'catalog_verification_events',

@@ -47,14 +47,15 @@ function formatAcademicRequirement(
   if (requirement.requirement_text) {
     return requirement.requirement_text;
   }
-  if (requirement.threshold === null) {
-    return `${requirement.credential_name}: ${requirement.comparator}`;
+  if (requirement.requirement_kind === 'credential_awarded') {
+    return 'Credential must be awarded';
   }
-
-  const scale = requirement.scale_max
-    ? ` / ${requirement.scale_max}`
-    : '';
-  return `${requirement.credential_name}: ${requirement.comparator} ${requirement.threshold}${scale}`;
+  if (requirement.requirement_kind === 'grade_profile') {
+    return `Best ${requirement.required_subject_count ?? requirement.grade_profile.length} subjects: ${requirement.grade_profile.join('')}`;
+  }
+  const threshold =
+    requirement.threshold_grade ?? requirement.threshold_numeric;
+  return `${requirement.scale_name ?? 'Native result'}: ${requirement.comparator} ${threshold ?? 'published standard'}`;
 }
 
 function ProgramCard({ program }: { program: CatalogProgram }) {
@@ -179,6 +180,9 @@ function ProgramCard({ program }: { program: CatalogProgram }) {
               >
                 <div className="font-medium text-white">
                   {requirementSet.qualification_system.name}
+                  {requirementSet.route_label
+                    ? ` · ${requirementSet.route_label}`
+                    : ''}
                 </div>
                 <div className="mt-1 text-xs text-zinc-500">
                   Requirements for {requirementSet.academic_year_start}/
@@ -189,32 +193,31 @@ function ProgramCard({ program }: { program: CatalogProgram }) {
                 </div>
                 <ul className="mt-3 space-y-1">
                   {requirementSet.academic_requirements.map((requirement) => (
-                    <li key={`${requirement.credential_name}-${requirement.metric}`}>
+                    <li key={requirement.id}>
                       {formatAcademicRequirement(requirement)}
                     </li>
                   ))}
                   {requirementSet.subject_requirements.map((requirement) => (
-                    <li key={requirement.subject_name}>
+                    <li key={requirement.id}>
                       {requirement.subject_name}
-                      {requirement.minimum_grade
-                        ? `: ${requirement.minimum_grade}`
+                      {requirement.subject_level
+                        ? ` (${requirement.subject_level})`
+                        : ''}
+                      {(
+                        requirement.threshold_grade !== null
+                        || requirement.threshold_numeric !== null
+                      )
+                        ? `: ${requirement.comparator} ${
+                          requirement.threshold_grade
+                          ?? requirement.threshold_numeric
+                        }`
                         : ''}
                     </li>
                   ))}
-                  {requirementSet.language_requirements.map((requirement) => (
-                    <li key={`${requirement.language_tag}-${requirement.test_code}`}>
-                      {requirement.test_code}
-                      {requirement.minimum_overall !== null
-                        ? `: ${requirement.minimum_overall}`
-                        : `: ${requirement.exemption_text}`}
-                    </li>
-                  ))}
-                  {requirementSet.test_requirements.map((requirement) => (
-                    <li key={requirement.test_code}>
-                      {requirement.test_code}: {requirement.requirement_status}
-                      {requirement.minimum_score !== null
-                        ? ` (${requirement.minimum_score})`
-                        : ''}
+                  {requirementSet.assessment_requirements.map((requirement) => (
+                    <li key={requirement.id}>
+                      {requirement.assessment_name}: {requirement.comparator}{' '}
+                      {requirement.threshold_numeric}
                     </li>
                   ))}
                 </ul>

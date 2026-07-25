@@ -24,6 +24,125 @@ export type Database = {
   }
   public: {
     Tables: {
+      applicant_assessment_attempts: DatabaseTable<{
+        applicant_confirmed_at: string | null
+        assessment_definition_id: string | null
+        attempt_status: string
+        capture_method: string
+        category: string
+        created_at: string
+        grading_scale_id: string | null
+        id: string
+        overall_numeric_score: number | null
+        raw_overall_score: string | null
+        raw_test_name: string
+        result_kind: string
+        test_date: string | null
+        updated_at: string
+        user_id: string
+      }, 'attempt_status' | 'category' | 'raw_test_name' | 'user_id'>
+      applicant_assessment_scores: DatabaseTable<{
+        assessment_component_id: string
+        attempt_id: string
+        grading_scale_id: string
+        id: string
+        numeric_score: number
+        raw_score: string
+        user_id: string
+      }, 'assessment_component_id' | 'attempt_id' | 'grading_scale_id' | 'numeric_score' | 'raw_score' | 'user_id'>
+      applicant_credential_mappings: DatabaseTable<{
+        confidence: string
+        credential_id: string
+        mapping_method: string
+        notes: string | null
+        qualification_system_id: string | null
+        review_state: string
+        reviewed_at: string | null
+        source_alias_id: string | null
+        user_id: string
+      }, 'confidence' | 'credential_id' | 'mapping_method' | 'review_state' | 'user_id'>
+      applicant_credential_subjects: DatabaseTable<{
+        created_at: string
+        credential_id: string
+        grade_band_id: string | null
+        grading_scale_id: string | null
+        id: string
+        numeric_grade: number | null
+        raw_grade: string
+        raw_level: string | null
+        raw_subject_name: string
+        secondary_subject_id: string | null
+        subject_level_id: string | null
+        updated_at: string
+        user_id: string
+      }, 'credential_id' | 'raw_grade' | 'raw_subject_name' | 'user_id'>
+      applicant_secondary_credentials: DatabaseTable<{
+        applicant_confirmed_at: string | null
+        awarding_body_id: string | null
+        awarding_body_name_raw: string | null
+        awarding_body_unknown: boolean
+        capture_method: string
+        claimed_qualification_system_id: string | null
+        completion_status: string
+        created_at: string
+        diploma_country_code: string
+        exact_credential_name: string
+        graduation_year: number
+        id: string
+        is_primary: boolean
+        original_scale_name: string
+        overall_grade_band_id: string | null
+        overall_grading_scale_id: string | null
+        overall_numeric_value: number | null
+        raw_result: string
+        result_kind: string
+        school_city: string | null
+        school_country_code: string | null
+        school_name: string | null
+        school_website_url: string | null
+        updated_at: string
+        user_id: string
+      }, 'completion_status' | 'diploma_country_code' | 'exact_credential_name' | 'graduation_year' | 'original_scale_name' | 'raw_result' | 'result_kind' | 'user_id'>
+      assessment_components: DatabaseTable<{
+        assessment_definition_id: string
+        code: string
+        grading_scale_id: string
+        id: string
+        name: string
+      }, 'assessment_definition_id' | 'code' | 'grading_scale_id' | 'name'>
+      assessment_definitions: DatabaseTable<{
+        awarding_body_name: string
+        canonical_name: string
+        category: string
+        code: string
+        id: string
+        language_tag: string | null
+        last_verified_at: string
+        source_id: string
+        validity_months: number | null
+        verification_status: string
+      }, 'awarding_body_name' | 'canonical_name' | 'category' | 'code' | 'last_verified_at' | 'source_id'>
+      assessment_scales: DatabaseTable<{
+        assessment_definition_id: string
+        code: string
+        direction: string
+        id: string
+        increment: number | null
+        name: string
+        numeric_max: number
+        numeric_min: number
+      }, 'assessment_definition_id' | 'code' | 'name' | 'numeric_max' | 'numeric_min'>
+      awarding_bodies: DatabaseTable<{
+        canonical_name: string
+        code: string
+        country_code: string | null
+        id: string
+        is_global: boolean
+        last_verified_at: string
+        official_website_url: string
+        source_id: string
+        verification_status: string
+      }, 'canonical_name' | 'code' | 'last_verified_at' | 'official_website_url' | 'source_id'>
       catalog_evidence: DatabaseTable<{
         claim_type: string
         cost_period_id: string | null
@@ -100,16 +219,115 @@ export type Database = {
         }
         Relationships: []
       }
+      qualification_aliases: DatabaseTable<{
+        alias: string
+        diploma_country_code: string | null
+        id: string
+        is_official: boolean
+        language_tag: string | null
+        normalized_alias: string
+        qualification_system_id: string
+        source_id: string
+      }, 'alias' | 'qualification_system_id' | 'source_id'>
+      qualification_equivalencies: DatabaseTable<{
+        confidence: string
+        effective_from: string | null
+        effective_to: string | null
+        evidence_date: string
+        id: string
+        jurisdiction_country_code: string
+        notes: string
+        recognition_decision: string
+        recognition_scope: string
+        reference_qualification_system_id: string | null
+        review_status: string
+        source_id: string
+        source_qualification_system_id: string
+      }, 'confidence' | 'evidence_date' | 'jurisdiction_country_code' | 'notes' | 'recognition_decision' | 'recognition_scope' | 'review_status' | 'source_id' | 'source_qualification_system_id'>
+      qualification_grade_bands: DatabaseTable<{
+        code: string
+        grading_scale_id: string
+        id: string
+        is_passing: boolean | null
+        label: string
+        sort_rank: number
+      }, 'code' | 'grading_scale_id' | 'label' | 'sort_rank'>
+      qualification_grading_scales: DatabaseTable<{
+        applies_to: string
+        code: string
+        direction: string
+        id: string
+        last_verified_at: string
+        name: string
+        numeric_max: number | null
+        numeric_min: number | null
+        passing_numeric: number | null
+        qualification_system_id: string
+        source_id: string
+        value_type: string
+        verification_status: string
+      }, 'applies_to' | 'code' | 'direction' | 'last_verified_at' | 'name' | 'qualification_system_id' | 'source_id' | 'value_type'>
+      qualification_sources: DatabaseTable<{
+        canonical_url: string
+        id: string
+        is_official: boolean
+        jurisdiction_country_code: string | null
+        last_checked_at: string
+        publisher: string
+        retrieved_at: string
+        source_date: string | null
+        title: string
+        verification_status: string
+      }, 'canonical_url' | 'last_checked_at' | 'publisher' | 'title'>
+      qualification_subject_levels: DatabaseTable<{
+        code: string
+        id: string
+        name: string
+        qualification_system_id: string
+        sort_rank: number | null
+      }, 'code' | 'name' | 'qualification_system_id'>
+      qualification_system_countries: DatabaseTable<{
+        country_code: string
+        qualification_system_id: string
+        relationship: string
+      }, 'country_code' | 'qualification_system_id' | 'relationship'>
       program_academic_requirements: DatabaseTable<{
         comparator: string
-        credential_name: string
+        grading_scale_id: string | null
         id: string
-        metric: string
+        required_subject_count: number | null
+        requirement_kind: string
         requirement_set_id: string
         requirement_text: string | null
-        scale_max: number | null
-        threshold: number | null
-      }, 'comparator' | 'credential_name' | 'metric' | 'requirement_set_id'>
+        threshold_grade_band_id: string | null
+        threshold_numeric: number | null
+      }, 'comparator' | 'requirement_kind' | 'requirement_set_id'>
+      program_assessment_component_requirements: DatabaseTable<{
+        assessment_component_id: string
+        assessment_requirement_id: string
+        comparator: string
+        grading_scale_id: string
+        id: string
+        threshold_numeric: number
+      }, 'assessment_component_id' | 'assessment_requirement_id' | 'grading_scale_id' | 'threshold_numeric'>
+      program_assessment_requirement_groups: DatabaseTable<{
+        category: string
+        id: string
+        label: string | null
+        language_tag: string | null
+        minimum_satisfied: number | null
+        operator: string
+        requirement_set_id: string
+      }, 'category' | 'operator' | 'requirement_set_id'>
+      program_assessment_requirements: DatabaseTable<{
+        assessment_definition_id: string
+        comparator: string
+        grading_scale_id: string
+        group_id: string
+        id: string
+        notes: string | null
+        threshold_numeric: number
+      }, 'assessment_definition_id' | 'grading_scale_id' | 'group_id' | 'threshold_numeric'>
       program_cost_items: DatabaseTable<{
         amount: number
         cadence: string
@@ -128,6 +346,12 @@ export type Database = {
         program_id: string
         required_fees_complete: boolean
       }, 'academic_year_start' | 'currency_code' | 'program_id'>
+      program_grade_profile_requirements: DatabaseTable<{
+        academic_requirement_id: string
+        id: string
+        minimum_grade_band_id: string
+        position: number
+      }, 'academic_requirement_id' | 'minimum_grade_band_id' | 'position'>
       program_intelligence: {
         Row: {
           career_prospects: string | null
@@ -178,15 +402,6 @@ export type Database = {
         offering_id: string
         starts_on: string | null
       }, 'academic_year_start' | 'application_status' | 'deadline_type' | 'intake_name' | 'offering_id'>
-      program_language_requirements: DatabaseTable<{
-        component_scores: Json
-        exemption_text: string | null
-        id: string
-        language_tag: string
-        minimum_overall: number | null
-        requirement_set_id: string
-        test_code: string
-      }, 'language_tag' | 'requirement_set_id' | 'test_code'>
       program_offerings: DatabaseTable<{
         campus: string | null
         duration_months: number
@@ -219,16 +434,30 @@ export type Database = {
         program_id: string
         qualification_system_id: string
         residency_scope: string
+        route_code: string
+        route_label: string | null
         subject_rule: string
         test_rule: string
       }, 'academic_year_start' | 'age_rule' | 'language_rule' | 'last_verified_at' | 'program_id' | 'qualification_system_id' | 'residency_scope' | 'subject_rule' | 'test_rule'>
-      program_subject_requirements: DatabaseTable<{
+      program_subject_requirement_groups: DatabaseTable<{
         id: string
-        is_required: boolean
-        minimum_grade: string | null
+        label: string | null
+        minimum_satisfied: number | null
+        operator: string
         requirement_set_id: string
-        subject_name: string
-      }, 'requirement_set_id' | 'subject_name'>
+        sort_order: number
+      }, 'operator' | 'requirement_set_id'>
+      program_subject_requirements: DatabaseTable<{
+        comparator: string
+        grading_scale_id: string
+        group_id: string
+        id: string
+        requirement_text: string | null
+        secondary_subject_id: string
+        subject_level_id: string | null
+        threshold_grade_band_id: string | null
+        threshold_numeric: number | null
+      }, 'grading_scale_id' | 'group_id' | 'secondary_subject_id'>
       program_subjects: DatabaseTable<{
         is_primary: boolean
         program_id: string
@@ -239,13 +468,6 @@ export type Database = {
         language_tag: string
         program_id: string
       }, 'language_tag' | 'program_id'>
-      program_test_requirements: DatabaseTable<{
-        id: string
-        minimum_score: number | null
-        requirement_set_id: string
-        requirement_status: string
-        test_code: string
-      }, 'requirement_set_id' | 'requirement_status' | 'test_code'>
       programs: {
         Row: {
           accepted_curriculums: string[] | null
@@ -342,14 +564,33 @@ export type Database = {
         ]
       }
       qualification_systems: DatabaseTable<{
+        awarding_body_id: string | null
         code: string
         diploma_country_code: string | null
         id: string
         is_active: boolean
         is_global: boolean
+        last_verified_at: string | null
         name: string
+        passing_standard_kind: string | null
+        passing_standard_text: string | null
+        primary_source_id: string | null
         source_url: string | null
+        verification_status: string
       }, 'code' | 'name'>
+      secondary_subject_aliases: DatabaseTable<{
+        alias: string
+        id: string
+        language_tag: string | null
+        normalized_alias: string
+        secondary_subject_id: string
+      }, 'alias' | 'secondary_subject_id'>
+      secondary_subjects: DatabaseTable<{
+        canonical_name: string
+        code: string
+        id: string
+        is_active: boolean
+      }, 'canonical_name' | 'code'>
       scholarships: {
         Row: {
           created_at: string

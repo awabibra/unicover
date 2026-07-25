@@ -151,12 +151,17 @@ test('active source has no destination-Americas controls or mock pipeline', asyn
   assert.doesNotMatch(source, /getDestinationRegion/);
 });
 
-test('US qualification input remains global applicant data, not a destination', async () => {
+test('US remains valid applicant geography without a fake generic diploma', async () => {
   const typeSource = await read('src/types/university.ts');
   const onboarding = await read('src/app/onboarding/step-4/page.tsx');
+  const migration = await read(
+    'supabase/migrations/20260725104858_stage_4_universal_qualifications.sql',
+  );
 
-  assert.match(typeSource, /US High School Diploma \(GPA\)/);
-  assert.match(onboarding, /US High School Diploma \(GPA\)/);
+  assert.doesNotMatch(typeSource, /US High School Diploma \(GPA\)/);
+  assert.doesNotMatch(onboarding, /US High School Diploma \(GPA\)/);
+  assert.match(onboarding, /CountryCombobox/);
   assert.match(onboarding, /diploma_country_code/);
+  assert.match(migration, /code in \('US_HIGH_SCHOOL', 'NATIONAL_OTHER'\)/);
   assert.doesNotMatch(onboarding, /Undergraduate University Region/);
 });

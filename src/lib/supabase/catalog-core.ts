@@ -1,21 +1,28 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type {
+  AssessmentDefinitionRow,
   CountryTaxonomyRow,
   Database,
   ProgramAcademicRequirementRow,
+  ProgramAssessmentRequirementGroupRow,
+  ProgramAssessmentRequirementRow,
   ProgramCostItemRow,
   ProgramCostPeriodRow,
+  ProgramGradeProfileRequirementRow,
   ProgramIntakeRow,
-  ProgramLanguageRequirementRow,
   ProgramOfferingRow,
   ProgramRequirementResidencyRow,
   ProgramRequirementSetRow,
   ProgramRow,
+  ProgramSubjectRequirementGroupRow,
   ProgramSubjectRequirementRow,
   ProgramSubjectRow,
   ProgramTeachingLanguageRow,
-  ProgramTestRequirementRow,
+  QualificationGradeBandRow,
+  QualificationGradingScaleRow,
+  QualificationSubjectLevelRow,
   QualificationSystemRow,
+  SecondarySubjectRow,
   SubjectTaxonomyRow,
   UniversityRow,
 } from '@/types/database';
@@ -132,9 +139,16 @@ function asCatalogRequirementSet(
   qualificationSystems: QualificationSystemRow[],
   residencies: ProgramRequirementResidencyRow[],
   academicRequirements: ProgramAcademicRequirementRow[],
+  gradeProfileRequirements: ProgramGradeProfileRequirementRow[],
+  gradingScales: QualificationGradingScaleRow[],
+  gradeBands: QualificationGradeBandRow[],
+  subjectGroups: ProgramSubjectRequirementGroupRow[],
   subjectRequirements: ProgramSubjectRequirementRow[],
-  languageRequirements: ProgramLanguageRequirementRow[],
-  testRequirements: ProgramTestRequirementRow[],
+  secondarySubjects: SecondarySubjectRow[],
+  subjectLevels: QualificationSubjectLevelRow[],
+  assessmentGroups: ProgramAssessmentRequirementGroupRow[],
+  assessmentRequirements: ProgramAssessmentRequirementRow[],
+  assessmentDefinitions: AssessmentDefinitionRow[],
 ): CatalogRequirementSet | null {
   const qualificationSystem = qualificationSystems.find(
     (system) => system.id === requirementSet.qualification_system_id,
@@ -145,6 +159,8 @@ function asCatalogRequirementSet(
 
   return {
     id: requirementSet.id,
+    route_code: requirementSet.route_code,
+    route_label: requirementSet.route_label,
     qualification_system: {
       code: qualificationSystem.code,
       name: qualificationSystem.name,
@@ -165,39 +181,100 @@ function asCatalogRequirementSet(
     maximum_age: requirementSet.maximum_age,
     academic_requirements: academicRequirements
       .filter((rule) => rule.requirement_set_id === requirementSet.id)
-      .map((rule) => ({
-        credential_name: rule.credential_name,
-        metric: rule.metric,
-        comparator: rule.comparator,
-        threshold: rule.threshold,
-        scale_max: rule.scale_max,
-        requirement_text: rule.requirement_text,
-      })),
+      .map((rule) => {
+        const scale = rule.grading_scale_id
+          ? gradingScales.find(
+            (candidate) => candidate.id === rule.grading_scale_id,
+          )
+          : undefined;
+        const band = rule.threshold_grade_band_id
+          ? gradeBands.find(
+            (candidate) => candidate.id === rule.threshold_grade_band_id,
+          )
+          : undefined;
+        return {
+          id: rule.id,
+          requirement_kind:
+            rule.requirement_kind as CatalogRequirementSet[
+              'academic_requirements'
+            ][number]['requirement_kind'],
+          scale_name: scale?.name ?? null,
+          threshold_numeric: rule.threshold_numeric,
+          threshold_grade: band?.code ?? null,
+          required_subject_count: rule.required_subject_count,
+          grade_profile: gradeProfileRequirements
+            .filter(
+              (profile) => profile.academic_requirement_id === rule.id,
+            )
+            .sort((left, right) => left.position - right.position)
+            .map((profile) =>
+              gradeBands.find(
+                (candidate) =>
+                  candidate.id === profile.minimum_grade_band_id,
+              )?.code ?? '?',
+            ),
+          requirement_text: rule.requirement_text,
+          comparator: rule.comparator,
+        };
+      }),
     subject_requirements: subjectRequirements
-      .filter((rule) => rule.requirement_set_id === requirementSet.id)
-      .map((rule) => ({
-        subject_name: rule.subject_name,
-        minimum_grade: rule.minimum_grade,
-        is_required: rule.is_required,
-      })),
-    language_requirements: languageRequirements
-      .filter((rule) => rule.requirement_set_id === requirementSet.id)
-      .map((rule) => ({
-        language_tag: rule.language_tag,
-        test_code: rule.test_code,
-        minimum_overall: rule.minimum_overall,
-        exemption_text: rule.exemption_text,
-      })),
-    test_requirements: testRequirements
-      .filter((rule) => rule.requirement_set_id === requirementSet.id)
-      .map((rule) => ({
-        test_code: rule.test_code,
-        requirement_status:
-          rule.requirement_status as CatalogRequirementSet[
-            'test_requirements'
-          ][number]['requirement_status'],
-        minimum_score: rule.minimum_score,
-      })),
+      .filter((rule) =>
+        subjectGroups.some(
+          (group) =>
+            group.id === rule.group_id
+            && group.requirement_set_id === requirementSet.id,
+        ),
+      )
+      .map((rule) => {
+        const subject = secondarySubjects.find(
+          (candidate) => candidate.id === rule.secondary_subject_id,
+        );
+        const level = rule.subject_level_id
+          ? subjectLevels.find(
+            (candidate) => candidate.id === rule.subject_level_id,
+          )
+          : undefined;
+        const band = rule.threshold_grade_band_id
+          ? gradeBands.find(
+            (candidate) => candidate.id === rule.threshold_grade_band_id,
+          )
+          : undefined;
+        return {
+          id: rule.id,
+          subject_name: subject?.canonical_name ?? 'Verified subject',
+          subject_level: level?.name ?? null,
+          comparator: rule.comparator,
+          threshold_numeric: rule.threshold_numeric,
+          threshold_grade: band?.code ?? null,
+        };
+      }),
+    assessment_requirements: assessmentRequirements
+      .filter((rule) =>
+        assessmentGroups.some(
+          (group) =>
+            group.id === rule.group_id
+            && group.requirement_set_id === requirementSet.id,
+        ),
+      )
+      .map((rule) => {
+        const group = assessmentGroups.find(
+          (candidate) => candidate.id === rule.group_id,
+        );
+        const definition = assessmentDefinitions.find(
+          (candidate) => candidate.id === rule.assessment_definition_id,
+        );
+        return {
+          id: rule.id,
+          category:
+            (group?.category ?? 'standardized') as
+              | 'language'
+              | 'standardized',
+          assessment_name:
+            definition?.canonical_name ?? 'Verified assessment',
+          comparator: rule.comparator,
+          threshold_numeric: rule.threshold_numeric,
+        };
+      }),
   };
 }
 
@@ -213,9 +290,16 @@ function asCatalogProgram(
   qualificationSystems: QualificationSystemRow[],
   residencies: ProgramRequirementResidencyRow[],
   academicRequirements: ProgramAcademicRequirementRow[],
+  gradeProfileRequirements: ProgramGradeProfileRequirementRow[],
+  gradingScales: QualificationGradingScaleRow[],
+  gradeBands: QualificationGradeBandRow[],
+  subjectGroups: ProgramSubjectRequirementGroupRow[],
   subjectRequirements: ProgramSubjectRequirementRow[],
-  languageRequirements: ProgramLanguageRequirementRow[],
-  testRequirements: ProgramTestRequirementRow[],
+  secondarySubjects: SecondarySubjectRow[],
+  subjectLevels: QualificationSubjectLevelRow[],
+  assessmentGroups: ProgramAssessmentRequirementGroupRow[],
+  assessmentRequirements: ProgramAssessmentRequirementRow[],
+  assessmentDefinitions: AssessmentDefinitionRow[],
 ): CatalogProgram | null {
   if (
     program.degree_level !== "Bachelor's"
@@ -282,9 +366,16 @@ function asCatalogProgram(
           qualificationSystems,
           residencies,
           academicRequirements,
+          gradeProfileRequirements,
+          gradingScales,
+          gradeBands,
+          subjectGroups,
           subjectRequirements,
-          languageRequirements,
-          testRequirements,
+          secondarySubjects,
+          subjectLevels,
+          assessmentGroups,
+          assessmentRequirements,
+          assessmentDefinitions,
         ),
       )
       .filter((set): set is CatalogRequirementSet => set !== null),
@@ -475,9 +566,13 @@ export async function fetchScopedCatalog(
     { data: costItems, error: costItemsError },
     { data: residencies, error: residenciesError },
     { data: academicRequirements, error: academicRequirementsError },
-    { data: subjectRequirements, error: subjectRequirementsError },
-    { data: languageRequirements, error: languageRequirementsError },
-    { data: testRequirements, error: testRequirementsError },
+    { data: subjectGroups, error: subjectGroupsError },
+    { data: assessmentGroups, error: assessmentGroupsError },
+    { data: gradingScales, error: gradingScalesError },
+    { data: gradeBands, error: gradeBandsError },
+    { data: secondarySubjects, error: secondarySubjectsError },
+    { data: subjectLevels, error: subjectLevelsError },
+    { data: assessmentDefinitions, error: assessmentDefinitionsError },
   ] = await Promise.all([
     offeringIds.length === 0
       ? Promise.resolve({ data: [], error: null })
@@ -507,30 +602,78 @@ export async function fetchScopedCatalog(
     requirementSetIds.length === 0
       ? Promise.resolve({ data: [], error: null })
       : supabase
-        .from('program_subject_requirements')
+        .from('program_subject_requirement_groups')
         .select('*')
         .in('requirement_set_id', requirementSetIds),
     requirementSetIds.length === 0
       ? Promise.resolve({ data: [], error: null })
       : supabase
-        .from('program_language_requirements')
+        .from('program_assessment_requirement_groups')
         .select('*')
         .in('requirement_set_id', requirementSetIds),
-    requirementSetIds.length === 0
-      ? Promise.resolve({ data: [], error: null })
-      : supabase
-        .from('program_test_requirements')
-        .select('*')
-        .in('requirement_set_id', requirementSetIds),
+    supabase
+      .from('qualification_grading_scales')
+      .select('*')
+      .eq('verification_status', 'verified'),
+    supabase
+      .from('qualification_grade_bands')
+      .select('*')
+      .order('sort_rank'),
+    supabase
+      .from('secondary_subjects')
+      .select('*')
+      .eq('is_active', true),
+    supabase
+      .from('qualification_subject_levels')
+      .select('*'),
+    supabase
+      .from('assessment_definitions')
+      .select('*')
+      .eq('verification_status', 'verified'),
   ]);
 
   if (intakesError) throw intakesError;
   if (costItemsError) throw costItemsError;
   if (residenciesError) throw residenciesError;
   if (academicRequirementsError) throw academicRequirementsError;
+  if (subjectGroupsError) throw subjectGroupsError;
+  if (assessmentGroupsError) throw assessmentGroupsError;
+  if (gradingScalesError) throw gradingScalesError;
+  if (gradeBandsError) throw gradeBandsError;
+  if (secondarySubjectsError) throw secondarySubjectsError;
+  if (subjectLevelsError) throw subjectLevelsError;
+  if (assessmentDefinitionsError) throw assessmentDefinitionsError;
+
+  const academicRequirementIds = academicRequirements.map((rule) => rule.id);
+  const subjectGroupIds = subjectGroups.map((group) => group.id);
+  const assessmentGroupIds = assessmentGroups.map((group) => group.id);
+  const [
+    { data: gradeProfileRequirements, error: gradeProfileError },
+    { data: subjectRequirements, error: subjectRequirementsError },
+    { data: assessmentRequirements, error: assessmentRequirementsError },
+  ] = await Promise.all([
+    academicRequirementIds.length === 0
+      ? Promise.resolve({ data: [], error: null })
+      : supabase
+        .from('program_grade_profile_requirements')
+        .select('*')
+        .in('academic_requirement_id', academicRequirementIds),
+    subjectGroupIds.length === 0
+      ? Promise.resolve({ data: [], error: null })
+      : supabase
+        .from('program_subject_requirements')
+        .select('*')
+        .in('group_id', subjectGroupIds),
+    assessmentGroupIds.length === 0
+      ? Promise.resolve({ data: [], error: null })
+      : supabase
+        .from('program_assessment_requirements')
+        .select('*')
+        .in('group_id', assessmentGroupIds),
+  ]);
+  if (gradeProfileError) throw gradeProfileError;
   if (subjectRequirementsError) throw subjectRequirementsError;
-  if (languageRequirementsError) throw languageRequirementsError;
-  if (testRequirementsError) throw testRequirementsError;
+  if (assessmentRequirementsError) throw assessmentRequirementsError;
 
   const aliasesByUniversity = groupBy(
     aliases,
@@ -593,9 +736,16 @@ export async function fetchScopedCatalog(
           qualificationSystems,
           residencies,
           academicRequirements,
+          gradeProfileRequirements,
+          gradingScales,
+          gradeBands,
+          subjectGroups,
           subjectRequirements,
-          languageRequirements,
-          testRequirements,
+          secondarySubjects,
+          subjectLevels,
+          assessmentGroups,
+          assessmentRequirements,
+          assessmentDefinitions,
         ),
       )
       .filter((program): program is CatalogProgram => program !== null);

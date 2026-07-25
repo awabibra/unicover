@@ -1,34 +1,29 @@
 import { create } from 'zustand';
 import {
-  type CurriculumType,
   type DegreeLevel,
   type DestinationRegion,
-  type FormalEnglishCert,
   type FundingNeed,
   type SpokenLanguage,
-  type StandardizedTest,
 } from '../types/university';
 import { syncProfile } from '@/app/actions/profileActions';
 import { sanitizeDestinationRegions } from '@/lib/destinations';
+import type {
+  AssessmentAttemptDraft,
+  SecondaryCredentialDraft,
+} from '@/types/qualifications';
 
 export interface OnboardingProfile {
   degree_level: DegreeLevel;
   citizenship_country_code: string | null;
   residency_country_code: string | null;
-  diploma_country_code: string | null;
   languages: SpokenLanguage[];
   will_learn_language: boolean;
-  formal_english_cert: FormalEnglishCert | null;
   target_intake: string | null;
   age_bracket: string | null;
-  curriculum: CurriculumType | null;
-  academic_score: number | null;
-  academic_grades: string[];
-  standardized_test: StandardizedTest | null;
   extracurriculars: string[];
   core_discipline: string | null;
-  baseline_gpa: number; 
-  strongest_subjects: string[]; 
+  secondary_credentials: SecondaryCredentialDraft[];
+  assessment_attempts: AssessmentAttemptDraft[];
   target_regions: DestinationRegion[];
   max_annual_tuition: number; 
   max_monthly_living: number; 
@@ -42,20 +37,16 @@ interface OnboardingState extends OnboardingProfile {
   setDegreeLevel: (level: DegreeLevel) => void;
   setCitizenshipCountryCode: (countryCode: string | null) => void;
   setResidencyCountryCode: (countryCode: string | null) => void;
-  setDiplomaCountryCode: (countryCode: string | null) => void;
   setLanguages: (languages: SpokenLanguage[]) => void;
   setWillLearnLanguage: (willLearn: boolean) => void;
-  setFormalEnglishCert: (cert: FormalEnglishCert | null) => void;
   setTargetIntake: (intake: string | null) => void;
   setAgeBracket: (age: string | null) => void;
-  setCurriculum: (curriculum: CurriculumType | null) => void;
-  setAcademicScore: (score: number | null) => void;
-  setAcademicGrades: (grades: string[]) => void;
-  setStandardizedTest: (test: StandardizedTest | null) => void;
   setExtracurriculars: (activities: string[]) => void;
   setCoreDiscipline: (discipline: string | null) => void;
-  setBaselineGpa: (gpa: number) => void;
-  setStrongestSubjects: (subjects: string[]) => void;
+  setSecondaryCredentials: (
+    credentials: SecondaryCredentialDraft[],
+  ) => void;
+  setAssessmentAttempts: (attempts: AssessmentAttemptDraft[]) => void;
   setTargetRegions: (regions: DestinationRegion[]) => void;
   setMaxAnnualTuition: (tuition: number) => void;
   setMaxMonthlyLiving: (living: number) => void;
@@ -71,24 +62,16 @@ let syncTimeout: NodeJS.Timeout | null = null;
 const autoSync = (state: OnboardingState) => {
   if (syncTimeout) clearTimeout(syncTimeout);
   syncTimeout = setTimeout(() => {
-    const profile: OnboardingProfile = {
+    const profile: Partial<OnboardingProfile> = {
       degree_level: state.degree_level,
       citizenship_country_code: state.citizenship_country_code,
       residency_country_code: state.residency_country_code,
-      diploma_country_code: state.diploma_country_code,
       languages: state.languages,
       will_learn_language: state.will_learn_language,
-      formal_english_cert: state.formal_english_cert,
       target_intake: state.target_intake,
       age_bracket: state.age_bracket,
-      curriculum: state.curriculum,
-      academic_score: state.academic_score,
-      academic_grades: state.academic_grades,
-      standardized_test: state.standardized_test,
       extracurriculars: state.extracurriculars,
       core_discipline: state.core_discipline,
-      baseline_gpa: state.baseline_gpa,
-      strongest_subjects: state.strongest_subjects,
       target_regions: state.target_regions,
       max_annual_tuition: state.max_annual_tuition,
       max_monthly_living: state.max_monthly_living,
@@ -108,20 +91,14 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
   degree_level: "Bachelor's",
   citizenship_country_code: null,
   residency_country_code: null,
-  diploma_country_code: null,
   languages: [],
   will_learn_language: false,
-  formal_english_cert: null,
   target_intake: null,
   age_bracket: null,
-  curriculum: null,
-  academic_score: null,
-  academic_grades: [],
-  standardized_test: null,
   extracurriculars: [],
   core_discipline: null,
-  baseline_gpa: 0,
-  strongest_subjects: [],
+  secondary_credentials: [],
+  assessment_attempts: [],
   target_regions: [],
   max_annual_tuition: 0,
   max_monthly_living: 0,
@@ -139,23 +116,18 @@ export const useOnboardingStore = create<OnboardingState>((set, get) => ({
     set({ residency_country_code: countryCode });
     autoSync(get());
   },
-  setDiplomaCountryCode: (countryCode) => {
-    set({ diploma_country_code: countryCode });
-    autoSync(get());
-  },
   setLanguages: (languages) => { set({ languages: languages }); autoSync(get()); },
   setWillLearnLanguage: (willLearn) => { set({ will_learn_language: willLearn }); autoSync(get()); },
-  setFormalEnglishCert: (cert) => { set({ formal_english_cert: cert }); autoSync(get()); },
   setTargetIntake: (intake) => { set({ target_intake: intake }); autoSync(get()); },
   setAgeBracket: (age) => { set({ age_bracket: age }); autoSync(get()); },
-  setCurriculum: (curriculum) => { set({ curriculum: curriculum }); autoSync(get()); },
-  setAcademicScore: (score) => { set({ academic_score: score }); autoSync(get()); },
-  setAcademicGrades: (grades) => { set({ academic_grades: grades }); autoSync(get()); },
-  setStandardizedTest: (test) => { set({ standardized_test: test }); autoSync(get()); },
   setExtracurriculars: (activities) => { set({ extracurriculars: activities }); autoSync(get()); },
   setCoreDiscipline: (discipline) => { set({ core_discipline: discipline }); autoSync(get()); },
-  setBaselineGpa: (gpa) => { set({ baseline_gpa: gpa }); autoSync(get()); },
-  setStrongestSubjects: (subjects) => { set({ strongest_subjects: subjects }); autoSync(get()); },
+  setSecondaryCredentials: (credentials) => {
+    set({ secondary_credentials: credentials });
+  },
+  setAssessmentAttempts: (attempts) => {
+    set({ assessment_attempts: attempts });
+  },
   setTargetRegions: (regions) => {
     set({ target_regions: sanitizeDestinationRegions(regions) });
     autoSync(get());

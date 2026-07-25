@@ -45,26 +45,10 @@ export async function syncProfile(profile: Partial<OnboardingProfile>) {
       residency_country_code: normalizeCountryCode(
         profile.residency_country_code,
       ),
-      diploma_country_code: normalizeCountryCode(
-        profile.diploma_country_code,
-      ),
       languages: toJson(profile.languages ?? []),
       will_learn_language: profile.will_learn_language,
-      formal_english_cert:
-        profile.formal_english_cert === undefined
-          ? undefined
-          : toJson(profile.formal_english_cert),
       target_intake: profile.target_intake,
       age_bracket: profile.age_bracket,
-      curriculum: profile.curriculum,
-      academic_score: profile.academic_score,
-      academic_grades: profile.academic_grades,
-      standardized_test:
-        profile.standardized_test === undefined
-          ? undefined
-          : toJson(profile.standardized_test),
-      baseline_gpa: profile.baseline_gpa,
-      strongest_subjects: profile.strongest_subjects,
       target_regions:
         profile.target_regions === undefined
           ? undefined

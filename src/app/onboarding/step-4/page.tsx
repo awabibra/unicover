@@ -1,538 +1,684 @@
-"use client";
+'use client';
 
-import { useState, Fragment, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { useRouter } from "next/navigation";
-import { useOnboardingStore } from "@/store/useOnboardingStore";
-import { Combobox, Listbox, Transition } from '@headlessui/react';
-import { ChevronDown } from "lucide-react";
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-import { CurriculumType, StandardizedTest } from "@/types/university";
-import { CountryCombobox } from "@/components/CountryCombobox";
+import { useEffect, useMemo, useState } from 'react';
+import { Plus, Save, Trash2 } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { useRouter } from 'next/navigation';
+import {
+  deleteSecondaryCredential,
+  loadApplicantQualificationProfile,
+  saveSecondaryCredential,
+} from '@/app/actions/qualificationActions';
+import { CountryCombobox } from '@/components/CountryCombobox';
+import { AssessmentAttemptForm } from '@/components/onboarding/AssessmentAttemptForm';
+import { useSupabase } from '@/hooks/useSupabase';
+import {
+  fetchQualificationRegistry,
+  fetchSecondarySubjects,
+} from '@/lib/supabase/qualifications';
+import { useOnboardingStore } from '@/store/useOnboardingStore';
+import type { SecondarySubjectRow } from '@/types/database';
+import type {
+  CredentialSubjectDraft,
+  QualificationRegistryOption,
+  SecondaryCredentialDraft,
+} from '@/types/qualifications';
 
-function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
+function blankCredential(): SecondaryCredentialDraft {
+  return {
+    claimed_qualification_system_id: null,
+    diploma_country_code: '',
+    exact_credential_name: '',
+    awarding_body_id: null,
+    awarding_body_name_raw: null,
+    awarding_body_unknown: false,
+    completion_status: 'in_progress',
+    graduation_year: new Date().getFullYear() + 1,
+    result_kind: 'predicted',
+    overall_grading_scale_id: null,
+    original_scale_name: '',
+    raw_result: '',
+    overall_numeric_value: null,
+    overall_grade_band_id: null,
+    school_name: null,
+    school_country_code: null,
+    school_city: null,
+    school_website_url: null,
+    capture_method: 'manual',
+    applicant_confirmed_at: null,
+    is_primary: true,
+    subjects: [],
+  };
 }
 
-const subjects = [
-  "Mathematics",
-  "Physics",
-  "Chemistry",
-  "Biology",
-  "Computer Science",
-  "Literature",
-  "History",
-  "Economics"
-];
-
-const curriculums: CurriculumType[] = [
-  'IB Diploma', 
-  'British A-Levels/IGCSE', 
-  'US High School Diploma (GPA)', 
-  'National Curriculum (Percentage %)', 
-  'European (Abitur/Matura)', 
-  'French Baccalauréat'
-];
-
-const containerVariants = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: { staggerChildren: 0.05 }
-  }
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 20 } }
-};
-
-const CustomSlider = ({ 
-  min, max, step, value, onChange, labelFormat = (val: number) => val.toString(), title = "Academic Score"
-}: { 
-  min: number, max: number, step: number, value: number, onChange: (val: number) => void, labelFormat?: (val: number) => string, title?: string
-}) => {
-  const sliderRef = useRef<HTMLDivElement>(null);
-
-  const handleDrag = (clientX: number) => {
-    if (!sliderRef.current) return;
-    const rect = sliderRef.current.getBoundingClientRect();
-    const percent = Math.min(Math.max((clientX - rect.left) / rect.width, 0), 1);
-    const rawVal = min + percent * (max - min);
-    const steppedVal = Math.round(rawVal / step) * step;
-    onChange(Number(steppedVal.toFixed(2)));
+function blankSubject(): CredentialSubjectDraft {
+  return {
+    secondary_subject_id: null,
+    raw_subject_name: '',
+    subject_level_id: null,
+    raw_level: null,
+    grading_scale_id: null,
+    raw_grade: '',
+    numeric_grade: null,
+    grade_band_id: null,
   };
-
-  const onPointerDown = (e: React.PointerEvent) => {
-    handleDrag(e.clientX);
-    const onPointerMove = (ev: PointerEvent) => handleDrag(ev.clientX);
-    const onPointerUp = () => {
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', onPointerUp);
-    };
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', onPointerUp);
-  };
-
-  const percentage = ((value - min) / (max - min)) * 100;
-
-  return (
-    <div className="flex flex-col items-center w-full mt-8">
-      <div className="flex flex-col items-center mb-6">
-        <span className="text-sm text-zinc-500 uppercase tracking-widest mb-2 font-medium">{title}</span>
-        <motion.span 
-          key={value}
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          className="text-6xl font-light text-white tracking-tighter"
-        >
-          {labelFormat(value)}
-        </motion.span>
-      </div>
-
-      <div 
-        ref={sliderRef}
-        onPointerDown={onPointerDown}
-        className="relative w-full h-2 bg-white/10 rounded-full cursor-pointer group select-none touch-none"
-      >
-        <div 
-          className="absolute top-0 left-0 h-full bg-[#7C3AED] rounded-full pointer-events-none"
-          style={{ width: `${percentage}%` }}
-        />
-        <div 
-          className="absolute top-1/2 -translate-y-1/2 w-6 h-6 bg-white rounded-full shadow-[0_0_15px_rgba(124,58,237,0.5)] group-active:scale-110 transition-transform pointer-events-none"
-          style={{ left: `calc(${percentage}% - 12px)` }}
-        />
-      </div>
-      <div className="flex justify-between w-full mt-3 text-xs text-zinc-600 font-medium select-none">
-        <span>{labelFormat(min)}</span>
-        <span>{labelFormat(max)}</span>
-      </div>
-    </div>
-  );
-};
-
-function SimpleDropdown({ value, onChange, label, options }: { value: string | null, onChange: (val: string) => void, label: string, options: string[] }) {
-  return (
-    <Listbox value={value ?? undefined} onChange={onChange}>
-      <div className="relative w-full">
-        <Listbox.Button className="relative w-full cursor-pointer rounded-xl bg-white/[0.03] border border-white/10 text-left shadow-[0_0_15px_rgba(255,255,255,0.05)] py-[14px] pl-4 pr-10 text-base leading-5 text-white hover:bg-white/10 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#7C3AED] group">
-          <span className={cn("block truncate", !value && "text-zinc-500")}>{value || `Select ${label.toLowerCase()}...`}</span>
-          <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4">
-            <ChevronDown className="h-5 w-5 text-zinc-400 group-hover:text-white transition-colors" aria-hidden="true" />
-          </span>
-        </Listbox.Button>
-        <Transition
-          as={Fragment}
-          leave="transition ease-in duration-100"
-          leaveFrom="opacity-100"
-          leaveTo="opacity-0"
-        >
-          <Listbox.Options className="absolute mt-2 max-h-60 w-full overflow-auto rounded-xl bg-[#121212] border border-white/10 py-1 text-base shadow-[0_0_40px_rgba(0,0,0,0.5)] ring-1 ring-black/5 focus:outline-none sm:text-sm z-50">
-            {options.map((opt, idx) => (
-              <Listbox.Option
-                key={idx}
-                className={({ active }) =>
-                  cn(
-                    "relative cursor-pointer select-none py-3 pl-4 pr-4 transition-colors",
-                    active ? "bg-[#7C3AED]/20 text-white" : "text-zinc-400"
-                  )
-                }
-                value={opt}
-              >
-                {({ selected }) => (
-                  <span className={cn("block truncate", selected ? "font-medium text-[#7C3AED]" : "font-normal")}>
-                    {opt}
-                  </span>
-                )}
-              </Listbox.Option>
-            ))}
-          </Listbox.Options>
-        </Transition>
-      </div>
-    </Listbox>
-  )
 }
-
 
 export default function OnboardingStep4() {
   const router = useRouter();
-
-  const diplomaCountryCode = useOnboardingStore(
-    (state) => state.diploma_country_code,
+  const { supabase, isLoading } = useSupabase();
+  const credentials = useOnboardingStore(
+    (state) => state.secondary_credentials,
   );
-  const setDiplomaCountryCode = useOnboardingStore(
-    (state) => state.setDiplomaCountryCode,
+  const setCredentials = useOnboardingStore(
+    (state) => state.setSecondaryCredentials,
   );
-  const curriculum = useOnboardingStore((state) => state.curriculum);
-  const setCurriculum = useOnboardingStore((state) => state.setCurriculum);
-  const academicScore = useOnboardingStore((state) => state.academic_score);
-  const setAcademicScore = useOnboardingStore((state) => state.setAcademicScore);
-  const academicGrades = useOnboardingStore((state) => state.academic_grades);
-  const setAcademicGrades = useOnboardingStore((state) => state.setAcademicGrades);
+  const attempts = useOnboardingStore((state) => state.assessment_attempts);
+  const setAttempts = useOnboardingStore(
+    (state) => state.setAssessmentAttempts,
+  );
+  const [registry, setRegistry] = useState<QualificationRegistryOption[]>([]);
+  const [subjects, setSubjects] = useState<SecondarySubjectRow[]>([]);
+  const [draft, setDraft] = useState<SecondaryCredentialDraft>(
+    blankCredential,
+  );
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
-  const standardizedTest = useOnboardingStore((state) => state.standardized_test);
-  const setStandardizedTest = useOnboardingStore((state) => state.setStandardizedTest);
+  useEffect(() => {
+    if (isLoading) return;
+    let active = true;
+    Promise.all([
+      fetchQualificationRegistry(supabase),
+      fetchSecondarySubjects(supabase),
+      loadApplicantQualificationProfile(),
+    ])
+      .then(([qualificationOptions, subjectOptions, profileResult]) => {
+        if (!active) return;
+        setRegistry(qualificationOptions);
+        setSubjects(subjectOptions);
+        if (!profileResult.success) {
+          throw new Error(profileResult.error);
+        }
+        setCredentials(profileResult.data.credentials);
+        setAttempts(profileResult.data.assessments);
+      })
+      .catch((loadError: unknown) => {
+        if (active) {
+          setError(
+            loadError instanceof Error
+              ? loadError.message
+              : 'Unable to load qualification registry.',
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [isLoading, setAttempts, setCredentials, supabase]);
 
-  const selectedSubjects = useOnboardingStore((state) => state.strongest_subjects);
-  const setStrongestSubjects = useOnboardingStore((state) => state.setStrongestSubjects);
-
-  const [query, setQuery] = useState('');
-  const [hasTest, setHasTest] = useState<boolean | null>(
-    standardizedTest?.type && standardizedTest.type !== 'None' ? true : null,
+  const selectedSystem = useMemo(
+    () =>
+      registry.find(
+        (candidate) => candidate.id === draft.claimed_qualification_system_id,
+      ),
+    [draft.claimed_qualification_system_id, registry],
+  );
+  const overallScale = selectedSystem?.scales.find(
+    (scale) => scale.applies_to === 'overall' || scale.applies_to === 'both',
+  );
+  const subjectScale = selectedSystem?.scales.find(
+    (scale) => scale.applies_to === 'subject' || scale.applies_to === 'both',
   );
 
-  const testOptions: StandardizedTest['type'][] = ['SAT', 'ACT'];
-  const testLabel = "Have you taken the SAT or ACT?";
-
-  const filteredCurriculums = query === ''
-    ? curriculums
-    : curriculums.filter((curr) =>
-        curr.toLowerCase().replace(/\s+/g, '').includes(query.toLowerCase().replace(/\s+/g, ''))
-      );
-
-  const toggleSubject = (subject: string) => {
-    setStrongestSubjects(
-      selectedSubjects.includes(subject) 
-        ? selectedSubjects.filter(s => s !== subject)
-        : [...selectedSubjects, subject]
+  function chooseQualification(id: string) {
+    const system = registry.find((candidate) => candidate.id === id);
+    const scale = system?.scales.find(
+      (candidate) =>
+        candidate.applies_to === 'overall'
+        || candidate.applies_to === 'both',
     );
-  };
+    setDraft((current) => ({
+      ...current,
+      claimed_qualification_system_id: system?.id ?? null,
+      diploma_country_code:
+        system?.diploma_country_code ?? current.diploma_country_code,
+      exact_credential_name: system?.name ?? '',
+      awarding_body_id: system?.awarding_body.id ?? null,
+      awarding_body_name_raw: system?.awarding_body.name ?? null,
+      awarding_body_unknown: false,
+      overall_grading_scale_id: scale?.id ?? null,
+      original_scale_name: scale?.name ?? '',
+      overall_numeric_value: null,
+      overall_grade_band_id: null,
+      raw_result: '',
+      capture_method: system ? 'registry_selection' : 'manual',
+      subjects: [],
+    }));
+  }
 
-  const handleContinue = () => {
-    if (!diplomaCountryCode || !curriculum) return;
-    if (curriculum === 'British A-Levels/IGCSE' && academicGrades.filter(g => g).length !== 3) return;
-    if (curriculum !== 'British A-Levels/IGCSE' && (academicScore === null || isNaN(academicScore))) return;
+  function updateSubject(
+    index: number,
+    update: Partial<CredentialSubjectDraft>,
+  ) {
+    setDraft((current) => ({
+      ...current,
+      subjects: current.subjects.map((subject, currentIndex) =>
+        currentIndex === index ? { ...subject, ...update } : subject,
+      ),
+    }));
+  }
 
-    if (hasTest === null) return;
-    if (hasTest === true && (!standardizedTest?.type || standardizedTest.type === 'None' || !standardizedTest.score)) return;
-
-    if (hasTest === false) {
-      setStandardizedTest({ type: 'None', score: null });
+  async function handleSave() {
+    setSaving(true);
+    setError(null);
+    const result = await saveSecondaryCredential(draft);
+    setSaving(false);
+    if (!result.success) {
+      setError(result.error);
+      return;
     }
+    const saved = { ...draft, id: result.data.id };
+    setCredentials([
+      ...credentials.map((credential) => ({
+        ...credential,
+        is_primary: saved.is_primary ? false : credential.is_primary,
+      })),
+      saved,
+    ]);
+    setDraft({
+      ...blankCredential(),
+      is_primary: false,
+    });
+  }
 
-    if (selectedSubjects.length === 0) return;
-    
-    router.push('/onboarding/step-5');
-  };
+  async function handleDeleteCredential(credentialId: string) {
+    setError(null);
+    const result = await deleteSecondaryCredential(credentialId);
+    if (!result.success) {
+      setError(result.error);
+      return;
+    }
+    setCredentials(
+      credentials.filter((credential) => credential.id !== credentialId),
+    );
+  }
 
-  const isComplete = Boolean((
-    diplomaCountryCode
-    && curriculum
+  const complete =
+    draft.diploma_country_code.length === 2
+    && draft.exact_credential_name.trim() !== ''
     && (
-      curriculum === 'British A-Levels/IGCSE'
-        ? academicGrades.filter(g => g).length === 3
-        : academicScore !== null
+      draft.awarding_body_id !== null
+      || Boolean(draft.awarding_body_name_raw?.trim())
+      || draft.awarding_body_unknown
     )
-  ) && (
-    hasTest === false || (hasTest === true && standardizedTest?.type && standardizedTest.type !== 'None' && standardizedTest?.score)
-  ) && selectedSubjects.length > 0);
-
-  const renderBachelorInput = () => {
-    if (!curriculum) return null;
-
-    if (curriculum === 'British A-Levels/IGCSE') {
-      const options = ['A*', 'A', 'B', 'C', 'D', 'E'];
-      
-      const setGrade = (index: number, grade: string) => {
-        const newGrades = [...academicGrades];
-        while(newGrades.length < 3) newGrades.push('');
-        newGrades[index] = grade;
-        setAcademicGrades(newGrades);
-      };
-
-      const currentGrades = academicGrades.length === 3 ? academicGrades : ['', '', ''];
-
-      return (
-        <motion.div 
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: "auto" }}
-          className="flex flex-col gap-6 mt-8 w-full max-w-lg mx-auto"
-        >
-          {[1, 2, 3].map((num, idx) => (
-            <div key={num} className="flex flex-col gap-2">
-              <label className="text-xs text-zinc-500 uppercase tracking-widest font-medium text-left">Subject {num}</label>
-              <div className="flex p-1 bg-white/[0.03] border border-white/10 rounded-xl h-14 items-center">
-                {options.map((opt) => {
-                  const isSelected = currentGrades[idx] === opt;
-                  return (
-                    <button
-                      key={opt}
-                      onClick={() => setGrade(idx, opt)}
-                      className={cn(
-                        "flex-1 py-1 px-2 text-sm md:text-base font-medium transition-all duration-300 rounded-lg h-full",
-                        isSelected 
-                          ? "bg-[#7C3AED] text-white shadow-[0_0_20px_rgba(124,58,237,0.4)]" 
-                          : "text-zinc-400 hover:text-white hover:bg-white/5"
-                      )}
-                    >
-                      {opt}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </motion.div>
-      );
-    }
-
-    let minVal = 0;
-    let maxVal = 100;
-    let step = 1;
-    let labelFormat = (val: number) => val.toString();
-
-    if (curriculum === 'US High School Diploma (GPA)') {
-      minVal = 0.0; maxVal = 4.0; step = 0.1;
-      labelFormat = (val: number) => val.toFixed(1);
-    } else if (curriculum === 'IB Diploma') {
-      minVal = 20; maxVal = 45; step = 1;
-    } else if (curriculum === 'National Curriculum (Percentage %)') {
-      minVal = 0; maxVal = 100; step = 1;
-      labelFormat = (val: number) => `${val}%`;
-    } else if (curriculum === 'French Baccalauréat') {
-      minVal = 0; maxVal = 20; step = 0.1;
-      labelFormat = (val: number) => val.toFixed(1);
-    } else if (curriculum === 'European (Abitur/Matura)') {
-      minVal = 1.0; maxVal = 6.0; step = 0.1;
-      labelFormat = (val: number) => val.toFixed(1);
-    }
-
-    return (
-      <motion.div 
-        initial={{ opacity: 0, height: 0 }}
-        animate={{ opacity: 1, height: "auto" }}
-        className="flex flex-col gap-3 mt-4"
-      >
-        <CustomSlider 
-          min={minVal} 
-          max={maxVal} 
-          step={step} 
-          value={academicScore !== null ? academicScore : maxVal} 
-          onChange={(val) => setAcademicScore(val)}
-          labelFormat={labelFormat}
-        />
-      </motion.div>
+    && draft.original_scale_name.trim() !== ''
+    && draft.raw_result.trim() !== ''
+    && draft.subjects.every(
+      (subject) =>
+        subject.raw_subject_name.trim() !== ''
+        && subject.raw_grade.trim() !== '',
     );
-  };
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -20 }}
-      transition={{ duration: 0.5 }}
-      className="min-h-screen bg-[#0A0A0A] text-zinc-400 flex flex-col items-center justify-center p-6 relative overflow-hidden pb-32"
+    <motion.main
+      exit={{ opacity: 0, y: -10 }}
+      className="min-h-screen bg-[#0A0A0A] px-6 pb-32 pt-20 text-zinc-400"
     >
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-[#7C3AED]/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="pointer-events-none fixed left-1/2 top-1/2 h-[700px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#7C3AED]/10 blur-[130px]" />
+      <div className="relative z-10 mx-auto max-w-4xl">
+        <header className="mb-9 text-center">
+          <h1 className="text-4xl font-bold tracking-tight text-white md:text-5xl">
+            Your secondary qualifications
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-zinc-500">
+            Enter results exactly as awarded. Unlisted diplomas remain usable
+            and are sent for review—never converted or automatically rejected.
+          </p>
+        </header>
 
-      <div className="text-center mb-12 z-10 w-full max-w-2xl mx-auto flex flex-col items-center mt-10">
-        <motion.h1 
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          className="text-4xl md:text-5xl font-bold text-white mb-12 tracking-tight"
-        >
-          Where are you starting from?
-        </motion.h1>
+        {credentials.length > 0 && (
+          <section className="mb-6 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.04] p-5">
+            <h2 className="text-sm font-semibold text-emerald-100">
+              Saved credentials
+            </h2>
+            <ul className="mt-3 space-y-2">
+              {credentials.map((credential) => (
+                <li
+                  key={credential.id ?? credential.exact_credential_name}
+                  className="flex items-center justify-between rounded-xl bg-black/20 px-4 py-3 text-sm"
+                >
+                  <span className="text-white">
+                    {credential.exact_credential_name}
+                    <span className="ml-2 text-zinc-500">
+                      {credential.diploma_country_code} ·{' '}
+                      {credential.raw_result}
+                    </span>
+                  </span>
+                  <span className="flex items-center gap-2">
+                    {credential.is_primary && (
+                      <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-xs text-emerald-200">
+                        Primary
+                      </span>
+                    )}
+                    {credential.id && (
+                      <button
+                        type="button"
+                        aria-label="Delete saved credential"
+                        onClick={() =>
+                          void handleDeleteCredential(credential.id!)}
+                        className="rounded-full p-2 text-zinc-500 hover:bg-red-500/10 hover:text-red-300"
+                      >
+                        <Trash2 size={15} />
+                      </button>
+                    )}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-        <div className="w-full max-w-md mb-8 text-left z-30">
-          <>
-              <div className="mb-6">
-                <CountryCombobox
-                  label="Diploma country"
-                  value={diplomaCountryCode}
-                  onChange={setDiplomaCountryCode}
+        <section className="rounded-3xl border border-white/10 bg-white/[0.03] p-5 md:p-7">
+          <div className="grid gap-5 md:grid-cols-2">
+            <label className="text-xs text-zinc-400">
+              Qualification
+              <select
+                value={draft.claimed_qualification_system_id ?? 'other'}
+                onChange={(event) => chooseQualification(event.target.value)}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#121212] px-3 py-3 text-sm text-white"
+              >
+                <option value="other">My diploma isn&apos;t listed</option>
+                {registry.map((system) => (
+                  <option key={system.id} value={system.id}>
+                    {system.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <CountryCombobox
+              label="Diploma country"
+              value={draft.diploma_country_code || null}
+              onChange={(countryCode) =>
+                setDraft((current) => ({
+                  ...current,
+                  diploma_country_code: countryCode ?? '',
+                }))}
+            />
+            <label className="text-xs text-zinc-400">
+              Exact credential name
+              <input
+                value={draft.exact_credential_name}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    exact_credential_name: event.target.value,
+                  }))}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-white"
+              />
+            </label>
+            <div className="text-xs text-zinc-400">
+              <label htmlFor="awarding-body">Awarding body</label>
+              <input
+                id="awarding-body"
+                value={draft.awarding_body_name_raw ?? ''}
+                disabled={Boolean(selectedSystem) || draft.awarding_body_unknown}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    awarding_body_name_raw: event.target.value || null,
+                    awarding_body_unknown: false,
+                  }))}
+                placeholder="Board, ministry, school, or unknown"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-white disabled:opacity-60"
+              />
+              {!selectedSystem && (
+                <label className="mt-2 flex items-center gap-2 text-zinc-500">
+                  <input
+                    type="checkbox"
+                    checked={draft.awarding_body_unknown}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        awarding_body_unknown: event.target.checked,
+                        awarding_body_name_raw: event.target.checked
+                          ? null
+                          : current.awarding_body_name_raw,
+                      }))}
+                  />
+                  I do not know the awarding body
+                </label>
+              )}
+            </div>
+            <label className="text-xs text-zinc-400">
+              Completion
+              <select
+                value={draft.completion_status}
+                onChange={(event) => {
+                  const status = event.target.value as
+                    | 'completed'
+                    | 'in_progress';
+                  setDraft((current) => ({
+                    ...current,
+                    completion_status: status,
+                    result_kind: status === 'completed' ? 'final' : 'predicted',
+                  }));
+                }}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-[#121212] px-3 py-3 text-sm text-white"
+              >
+                <option value="completed">Completed · final result</option>
+                <option value="in_progress">In progress · predicted result</option>
+              </select>
+            </label>
+            <label className="text-xs text-zinc-400">
+              Graduation year
+              <input
+                type="number"
+                min="1950"
+                max="2200"
+                value={draft.graduation_year}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    graduation_year: Number(event.target.value),
+                  }))}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-white"
+              />
+            </label>
+            <label className="text-xs text-zinc-400">
+              Original grading scale
+              <input
+                value={draft.original_scale_name}
+                disabled={Boolean(overallScale)}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    original_scale_name: event.target.value,
+                  }))}
+                placeholder="For example: 0–100, 1.0–6.0, A*–E"
+                className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-white disabled:opacity-60"
+              />
+            </label>
+            <label className="text-xs text-zinc-400">
+              {draft.result_kind === 'predicted' ? 'Predicted' : 'Final'} result
+              {overallScale?.value_type === 'ordinal' ? (
+                <select
+                  value={draft.overall_grade_band_id ?? ''}
+                  onChange={(event) => {
+                    const band = overallScale.bands.find(
+                      (candidate) => candidate.id === event.target.value,
+                    );
+                    setDraft((current) => ({
+                      ...current,
+                      overall_grade_band_id: band?.id ?? null,
+                      raw_result: band?.code ?? '',
+                    }));
+                  }}
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-[#121212] px-3 py-3 text-sm text-white"
+                >
+                  <option value="">Select original grade</option>
+                  {overallScale.bands.map((band) => (
+                    <option key={band.id} value={band.id}>
+                      {band.code}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type={overallScale?.value_type === 'numeric' ? 'number' : 'text'}
+                  min={overallScale?.numeric_min ?? undefined}
+                  max={overallScale?.numeric_max ?? undefined}
+                  value={draft.raw_result}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    const numeric = Number(value);
+                    setDraft((current) => ({
+                      ...current,
+                      raw_result: value,
+                      overall_numeric_value:
+                        overallScale?.value_type === 'numeric'
+                        && Number.isFinite(numeric)
+                          ? numeric
+                          : null,
+                    }));
+                  }}
+                  className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-white"
                 />
-              </div>
-              <label className="block text-sm text-zinc-500 uppercase tracking-widest mb-3 font-medium text-center">High School Curriculum</label>
-              <Combobox value={curriculum} onChange={(val) => {
-                setCurriculum(val);
-                if (val === 'US High School Diploma (GPA)') setAcademicScore(3.5);
-                else if (val === 'IB Diploma') setAcademicScore(38);
-                else if (val === 'National Curriculum (Percentage %)') setAcademicScore(92);
-                else if (val === 'French Baccalauréat') setAcademicScore(16);
-                else if (val === 'European (Abitur/Matura)') setAcademicScore(2.0);
-                else setAcademicScore(null);
-                
-                if (val === 'British A-Levels/IGCSE') setAcademicGrades(['', '', '']);
-                else setAcademicGrades([]);
-              }}>
-                <div className="relative mt-1">
-                  <div className="relative w-full cursor-text rounded-xl bg-white/[0.03] border border-white/10 text-left shadow-[0_0_15px_rgba(255,255,255,0.05)] focus-within:border-[#7C3AED] focus-within:ring-1 focus-within:ring-[#7C3AED] transition-colors flex items-center group hover:bg-white/10 h-14">
-                    <Combobox.Input
-                      className="w-full h-full border-none pl-4 pr-10 text-base leading-5 text-white bg-transparent outline-none placeholder-zinc-500 focus:ring-0"
-                      displayValue={(curr: string | null) => curr || ''}
-                      onChange={(event) => setQuery(event.target.value)}
-                      placeholder="Select curriculum..."
-                    />
-                    <Combobox.Button className="absolute inset-y-0 right-0 flex items-center pr-4">
-                      <ChevronDown className="h-5 w-5 text-zinc-400 group-hover:text-white transition-colors" aria-hidden="true" />
-                    </Combobox.Button>
-                  </div>
-                  <Transition
-                    as={Fragment}
-                    leave="transition ease-in duration-100"
-                    leaveFrom="opacity-100"
-                    leaveTo="opacity-0"
-                    afterLeave={() => setQuery('')}
-                  >
-                    <Combobox.Options className="absolute mt-2 max-h-60 w-full overflow-auto rounded-xl bg-[#121212] border border-white/10 py-1 text-base shadow-[0_0_40px_rgba(0,0,0,0.5)] ring-1 ring-black/5 focus:outline-none sm:text-sm z-50">
-                      {filteredCurriculums.length === 0 && query !== '' ? (
-                        <div className="relative cursor-default select-none py-2 px-4 text-zinc-500">
-                          Nothing found.
-                        </div>
-                      ) : (
-                        filteredCurriculums.map((curr, idx) => (
-                          <Combobox.Option
-                            key={idx}
-                            className={({ active }) =>
-                              cn(
-                                "relative cursor-pointer select-none py-3 pl-4 pr-4 transition-colors",
-                                active ? "bg-[#7C3AED]/20 text-white" : "text-zinc-400"
-                              )
-                            }
-                            value={curr}
-                          >
-                            {({ selected }) => (
-                              <span className={cn("block truncate", selected ? "font-medium text-[#7C3AED]" : "font-normal")}>
-                                {curr}
-                              </span>
-                            )}
-                          </Combobox.Option>
-                        ))
-                      )}
-                    </Combobox.Options>
-                  </Transition>
-                </div>
-              </Combobox>
-              <AnimatePresence mode="wait">
-                {renderBachelorInput()}
-              </AnimatePresence>
-          </>
-        </div>
+              )}
+            </label>
+            <label className="text-xs text-zinc-400">
+              School name <span className="text-zinc-600">(optional)</span>
+              <input
+                value={draft.school_name ?? ''}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    school_name: event.target.value || null,
+                  }))}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-white"
+              />
+            </label>
+            <CountryCombobox
+              label="School country (optional)"
+              value={draft.school_country_code}
+              onChange={(countryCode) =>
+                setDraft((current) => ({
+                  ...current,
+                  school_country_code: countryCode,
+                }))}
+            />
+            <label className="text-xs text-zinc-400">
+              School city <span className="text-zinc-600">(optional)</span>
+              <input
+                value={draft.school_city ?? ''}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    school_city: event.target.value || null,
+                  }))}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-white"
+              />
+            </label>
+            <label className="text-xs text-zinc-400">
+              School website <span className="text-zinc-600">(optional)</span>
+              <input
+                type="url"
+                value={draft.school_website_url ?? ''}
+                onChange={(event) =>
+                  setDraft((current) => ({
+                    ...current,
+                    school_website_url: event.target.value || null,
+                  }))}
+                className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-white"
+              />
+            </label>
+          </div>
 
-        {/* Standardized Test Toggle */}
-        <div className="w-full max-w-md z-20 mt-4">
-          <div className="flex flex-col gap-4 p-6 rounded-2xl border border-white/10 bg-white/[0.02]">
-            <label className="text-sm text-zinc-500 uppercase tracking-widest font-medium text-center">{testLabel}</label>
-            <div className="flex p-1 bg-white/[0.03] border border-white/10 rounded-full w-full h-[52px] mx-auto">
+          <div className="mt-7 border-t border-white/10 pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="font-medium text-white">Subjects and grades</h2>
+                <p className="mt-1 text-xs text-zinc-500">
+                  Subject prerequisites are evaluated separately from the
+                  overall result.
+                </p>
+              </div>
               <button
-                onClick={() => setHasTest(true)}
-                className={cn(
-                  "flex-1 py-1 px-4 text-sm font-medium transition-all duration-300 rounded-full h-full",
-                  hasTest === true ? "bg-[#7C3AED] text-white shadow-[0_0_20px_rgba(124,58,237,0.4)]" : "text-zinc-400 hover:text-white hover:bg-white/5"
-                )}
+                type="button"
+                onClick={() =>
+                  setDraft((current) => ({
+                    ...current,
+                    subjects: [
+                      ...current.subjects,
+                      {
+                        ...blankSubject(),
+                        grading_scale_id: subjectScale?.id ?? null,
+                      },
+                    ],
+                  }))}
+                className="inline-flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm text-white"
               >
-                Yes
-              </button>
-              <button
-                onClick={() => setHasTest(false)}
-                className={cn(
-                  "flex-1 py-1 px-4 text-sm font-medium transition-all duration-300 rounded-full h-full",
-                  hasTest === false ? "bg-[#7C3AED] text-white shadow-[0_0_20px_rgba(124,58,237,0.4)]" : "text-zinc-400 hover:text-white hover:bg-white/5"
-                )}
-              >
-                No
+                <Plus size={15} />
+                Add subject
               </button>
             </div>
 
-            <AnimatePresence>
-              {hasTest === true && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="flex flex-col sm:flex-row gap-4 mt-2"
+            <div className="mt-4 space-y-3">
+              {draft.subjects.map((subject, index) => (
+                <div
+                  key={index}
+                  className="grid gap-3 rounded-2xl bg-black/20 p-4 md:grid-cols-[1.2fr_1fr_1fr_auto]"
                 >
-                  <div className="flex-1 z-30">
-                    <SimpleDropdown 
-                      label="Test"
-                      options={testOptions} 
-                      value={standardizedTest?.type && standardizedTest.type !== 'None' ? standardizedTest.type : null} 
-                      onChange={(val) => setStandardizedTest({
-                        type: val as StandardizedTest['type'],
-                        score: standardizedTest?.score ?? null,
-                      })}
-                    />
-                  </div>
-                  <div className="flex-1">
-                    <input
-                      type="number"
-                      placeholder="Score"
-                      value={standardizedTest?.score || ''}
-                      onChange={(e) => setStandardizedTest({
-                        type: standardizedTest?.type ?? 'None',
-                        score: e.target.value ? parseFloat(e.target.value) : null,
-                      })}
-                      className="w-full rounded-xl bg-white/[0.03] border border-white/10 py-[14px] px-4 text-white placeholder-zinc-600 focus:border-[#7C3AED] focus:ring-1 focus:ring-[#7C3AED] outline-none transition-all duration-300 shadow-[0_0_15px_rgba(255,255,255,0.05)] text-base h-[52px]"
-                    />
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                  <label className="text-xs text-zinc-400">
+                    Subject
+                    <select
+                      value={subject.secondary_subject_id ?? 'other'}
+                      onChange={(event) => {
+                        const selected = subjects.find(
+                          (candidate) => candidate.id === event.target.value,
+                        );
+                        updateSubject(index, {
+                          secondary_subject_id: selected?.id ?? null,
+                          raw_subject_name: selected?.canonical_name ?? '',
+                        });
+                      }}
+                      className="mt-1 w-full rounded-xl border border-white/10 bg-[#121212] px-3 py-2.5 text-sm text-white"
+                    >
+                      <option value="other">Other subject</option>
+                      {subjects.map((option) => (
+                        <option key={option.id} value={option.id}>
+                          {option.canonical_name}
+                        </option>
+                      ))}
+                    </select>
+                    {subject.secondary_subject_id === null && (
+                      <input
+                        value={subject.raw_subject_name}
+                        onChange={(event) =>
+                          updateSubject(index, {
+                            raw_subject_name: event.target.value,
+                          })}
+                        placeholder="Exact subject name"
+                        className="mt-2 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white"
+                      />
+                    )}
+                  </label>
+                  <label className="text-xs text-zinc-400">
+                    Level
+                    <select
+                      value={subject.subject_level_id ?? 'other'}
+                      onChange={(event) => {
+                        const selected = selectedSystem?.subject_levels.find(
+                          (level) => level.id === event.target.value,
+                        );
+                        updateSubject(index, {
+                          subject_level_id: selected?.id ?? null,
+                          raw_level: selected?.name ?? null,
+                        });
+                      }}
+                      className="mt-1 w-full rounded-xl border border-white/10 bg-[#121212] px-3 py-2.5 text-sm text-white"
+                    >
+                      <option value="other">Not specified</option>
+                      {selectedSystem?.subject_levels.map((level) => (
+                        <option key={level.id} value={level.id}>
+                          {level.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="text-xs text-zinc-400">
+                    Grade
+                    {subjectScale?.value_type === 'ordinal' ? (
+                      <select
+                        value={subject.grade_band_id ?? ''}
+                        onChange={(event) => {
+                          const band = subjectScale.bands.find(
+                            (candidate) => candidate.id === event.target.value,
+                          );
+                          updateSubject(index, {
+                            grade_band_id: band?.id ?? null,
+                            raw_grade: band?.code ?? '',
+                          });
+                        }}
+                        className="mt-1 w-full rounded-xl border border-white/10 bg-[#121212] px-3 py-2.5 text-sm text-white"
+                      >
+                        <option value="">Select grade</option>
+                        {subjectScale.bands.map((band) => (
+                          <option key={band.id} value={band.id}>
+                            {band.code}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <input
+                        type={subjectScale?.value_type === 'numeric' ? 'number' : 'text'}
+                        value={subject.raw_grade}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          const numeric = Number(value);
+                          updateSubject(index, {
+                            raw_grade: value,
+                            numeric_grade:
+                              subjectScale?.value_type === 'numeric'
+                              && Number.isFinite(numeric)
+                                ? numeric
+                                : null,
+                          });
+                        }}
+                        className="mt-1 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm text-white"
+                      />
+                    )}
+                  </label>
+                  <button
+                    type="button"
+                    aria-label="Remove subject"
+                    onClick={() =>
+                      setDraft((current) => ({
+                        ...current,
+                        subjects: current.subjects.filter(
+                          (_candidate, currentIndex) => currentIndex !== index,
+                        ),
+                      }))}
+                    className="self-end rounded-full p-3 text-zinc-500 hover:bg-red-500/10 hover:text-red-300"
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                </div>
+              ))}
+            </div>
           </div>
+
+          {error && <p className="mt-4 text-sm text-red-300">{error}</p>}
+          <button
+            type="button"
+            disabled={!complete || saving}
+            onClick={handleSave}
+            className="mt-6 inline-flex items-center gap-2 rounded-full bg-violet-600 px-6 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            <Save size={16} />
+            {saving ? 'Saving…' : 'Save credential'}
+          </button>
+        </section>
+
+        <div className="mt-6">
+          <AssessmentAttemptForm
+            category="standardized"
+            attempts={attempts}
+            onChange={setAttempts}
+          />
         </div>
 
-
-        {/* Subjects Grid */}
-        <div className="w-full mt-12 z-10">
-          <span className="block text-sm text-zinc-500 uppercase tracking-widest mb-6 font-medium text-center">Strongest Subjects</span>
-          <motion.div 
-            variants={containerVariants}
-            initial="hidden"
-            animate="show"
-            className="flex flex-wrap justify-center gap-3 md:gap-4 max-w-3xl mx-auto"
+        <div className="mt-8 flex justify-end">
+          <button
+            type="button"
+            disabled={credentials.length === 0}
+            onClick={() => router.push('/onboarding/step-5')}
+            className="rounded-full bg-white px-7 py-3 text-sm font-semibold text-black disabled:cursor-not-allowed disabled:opacity-30"
           >
-            {subjects.map((subject) => {
-              const isSelected = selectedSubjects.includes(subject);
-              
-              return (
-                <motion.button
-                  key={subject}
-                  variants={itemVariants}
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => toggleSubject(subject)}
-                  className={cn(
-                    "rounded-full px-6 py-3 text-sm md:text-base border backdrop-blur-md cursor-pointer outline-none transition-all duration-300",
-                    !isSelected && "border-white/10 bg-white/[0.03] text-zinc-400 hover:text-white hover:border-white/30 hover:bg-white/10",
-                    isSelected && "bg-[#7C3AED] border-[#7C3AED] text-white shadow-[0_0_20px_rgba(124,58,237,0.4)]"
-                  )}
-                >
-                  {subject}
-                </motion.button>
-              );
-            })}
-          </motion.div>
+            Continue
+          </button>
         </div>
       </div>
-
-      {/* Continue Button */}
-      <motion.div 
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: isComplete ? 1 : 0, y: isComplete ? 0 : 20 }}
-        transition={{ duration: 0.3 }}
-        className="fixed bottom-12 left-0 right-0 flex justify-center z-20 pointer-events-none"
-      >
-        <button
-          onClick={handleContinue}
-          disabled={!isComplete}
-          className={cn(
-            "px-8 py-4 rounded-full font-medium transition-all duration-300 backdrop-blur-md flex items-center gap-2 pointer-events-auto",
-            isComplete 
-              ? "bg-white text-black hover:bg-zinc-200 hover:scale-105 shadow-[0_0_40px_rgba(255,255,255,0.2)]"
-              : "bg-white/10 text-white/30 cursor-not-allowed"
-          )}
-        >
-          Continue
-          <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
-          </svg>
-        </button>
-      </motion.div>
-    </motion.div>
+    </motion.main>
   );
 }

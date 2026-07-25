@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test:scope": "tsx --test tests/stage-2-scope.test.ts",
     "test:catalog": "tsx --test tests/stage-3-catalog.test.ts",
+    "test:qualifications": "tsx --test tests/stage-4-qualifications.test.ts",
     "catalog:validate": "tsx scripts/catalog/validate.ts",
     "catalog:audit": "tsx scripts/catalog/audit.ts",
     "check": "npm run typecheck && npm run lint"
