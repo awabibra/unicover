@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic'
 import { motion } from 'framer-motion'
 
-// The dynamic import is now safely contained within a pure Client Component
+// Mapbox needs the browser, so skip server-side rendering here.
 const RegionsMap = dynamic(
   () => import('./RegionsMap'),
   { ssr: false }

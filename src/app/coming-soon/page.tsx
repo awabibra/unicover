@@ -6,7 +6,6 @@ import GlobalHeader from '@/components/GlobalHeader'
 import Link from 'next/link'
 import { ArrowLeft, Heart } from 'lucide-react'
 
-// Heart particle component
 const FloatingHeart = ({ id, x, y, onComplete }: { id: number, x: number, y: number, onComplete: (id: number) => void }) => {
   const randomX = ((id * 37) % 151) - 75;
   const randomY = -150 - ((id * 53) % 101);
@@ -38,11 +37,9 @@ export default function ComingSoonPage() {
 
   const handlePopHearts = (e: React.MouseEvent<HTMLButtonElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
-    // Center of the button relative to the viewport
     const x = rect.left + rect.width / 2
     const y = rect.top + rect.height / 2
     
-    // Spawn 8-12 hearts
     const newParticles = Array.from({ length: 10 }).map((_, i) => ({
       id: Date.now() + i,
       x,
@@ -60,7 +57,6 @@ export default function ComingSoonPage() {
     <div className="min-h-screen text-white relative overflow-hidden bg-zinc-950 flex flex-col" style={{ fontFamily: 'var(--font-geist-sans)' }}>
       <GlobalHeader />
 
-      {/* Abstract Background Elements */}
       <div className="absolute inset-0 z-0 pointer-events-none">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-violet-900/20 via-zinc-950 to-zinc-950" />
         
@@ -75,7 +71,6 @@ export default function ComingSoonPage() {
           className="absolute -bottom-1/4 -left-1/4 w-[80vw] h-[80vw] bg-violet-600/10 rounded-full blur-[150px] mix-blend-screen"
         />
 
-        {/* Grid pattern */}
         <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 brightness-100 contrast-150 mix-blend-overlay" />
         <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:64px_64px] [mask-image:radial-gradient(ellipse_60%_60%_at_50%_50%,#000_20%,transparent_100%)]" />
       </div>
@@ -116,7 +111,6 @@ export default function ComingSoonPage() {
         </motion.div>
       </main>
 
-      {/* Render Heart Particles */}
       {particles.map(p => (
         <FloatingHeart key={p.id} id={p.id} x={p.x} y={p.y} onComplete={removeParticle} />
       ))}

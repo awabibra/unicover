@@ -56,7 +56,7 @@ interface OnboardingState extends OnboardingProfile {
   setHasUniversityCredits: (hasCredits: boolean | null) => void;
 }
 
-// Debounce timer to prevent spamming the database
+// Wait a bit before saving again.
 let syncTimeout: NodeJS.Timeout | null = null;
 
 const autoSync = (state: OnboardingState) => {

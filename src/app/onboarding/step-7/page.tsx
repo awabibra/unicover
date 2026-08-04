@@ -58,7 +58,6 @@ export default function OnboardingStep7() {
   const extracurriculars = useOnboardingStore((state) => state.extracurriculars);
   const setExtracurriculars = useOnboardingStore((state) => state.setExtracurriculars);
 
-  // We map the global state directly to local selection so it feels instant
   const [selectedObjective, setSelectedObjective] = useState<string | null>(primaryObjective);
 
   const toggleExtracurricular = (option: string) => {
@@ -114,15 +113,11 @@ export default function OnboardingStep7() {
                 onClick={() => setSelectedObjective(objective)}
                 className={cn(
                   "relative rounded-2xl border p-8 cursor-pointer text-center backdrop-blur-md transition-all duration-300 flex flex-col justify-center min-h-[140px]",
-                  // Base & Hover States (when nothing is selected yet)
                   !isSelected && !selectedObjective && "border-white/10 bg-white/[0.03] hover:border-white/30 hover:bg-white/[0.08]",
-                  // Dimmed State (when another card is selected)
                   isOtherSelected && "border-white/5 bg-white/[0.01] opacity-40 scale-[0.98]",
-                  // Active / Selected State
                   isSelected && "border-[#7C3AED]/50 bg-[#7C3AED]/20 shadow-[0_0_40px_rgba(124,58,237,0.15)] scale-[0.98]"
                 )}
               >
-                {/* Inner glowing edge for selected state */}
                 {isSelected && (
                   <div className="absolute inset-0 rounded-2xl border border-[#7C3AED]/40 pointer-events-none" />
                 )}
@@ -138,7 +133,6 @@ export default function OnboardingStep7() {
           })}
         </motion.div>
 
-        {/* The Edge Factor */}
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -170,7 +164,6 @@ export default function OnboardingStep7() {
         </motion.div>
       </div>
 
-      {/* Continue Button */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

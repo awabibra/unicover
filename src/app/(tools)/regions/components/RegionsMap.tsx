@@ -13,7 +13,7 @@ import DetailPanel from './DetailPanel'
 
 mapboxgl.accessToken = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || ''
 if (!process.env.NEXT_PUBLIC_MAPBOX_TOKEN) {
-  console.error('NEXT_PUBLIC_MAPBOX_TOKEN is not set — map will not render')
+  console.error('NEXT_PUBLIC_MAPBOX_TOKEN is not set: map will not render')
 }
 
 export default function RegionsMap() {
@@ -63,10 +63,10 @@ export default function RegionsMap() {
           setUniversities(catalogUniversities)
 
           if (minLng !== 180) {
-            // Apply a nice padding (approx 12 degrees) for the game-like restricted map boundary
+            // Leave some room around the outermost markers.
             setMapBounds([
-              [minLng - 15, minLat - 15], // Southwest
-              [maxLng + 15, maxLat + 15]  // Northeast
+              [minLng - 15, minLat - 15],
+              [maxLng + 15, maxLat + 15]
             ]);
           }
         }
@@ -100,14 +100,14 @@ export default function RegionsMap() {
         pos: map.project([uni.lng, uni.lat])
       }))
 
-    // VISUAL CLUSTERING LOGIC: Group markers within 20 screen pixels of each other
+    // Group nearby markers so they do not overlap.
     const CLUSTER_RADIUS_PX = 20;
     const clusters: { centerPos: { x: number; y: number }, unis: FullUniversityPin[] }[] = [];
 
     for (const item of viewable) {
       let addedToCluster = false;
       for (const cluster of clusters) {
-        // ENFORCE SAME COUNTRY CLUSTERING
+        // Keep universities from different countries separate.
         if (cluster.unis[0].country_code !== item.uni.country_code) continue;
 
         const dx = cluster.centerPos.x - item.pos.x;
@@ -146,7 +146,7 @@ export default function RegionsMap() {
           {
             id: 'background',
             type: 'background',
-            paint: { 'background-color': '#1a1a2e' } // Act as landmass
+            paint: { 'background-color': '#1a1a2e' }
           },
           {
             id: 'water',
@@ -154,7 +154,7 @@ export default function RegionsMap() {
             source: 'streets',
             'source-layer': 'water',
             paint: {
-              'fill-color': '#0d0d0d' // Act as deep space/ocean background
+              'fill-color': '#0d0d0d'
             }
           },
           {
@@ -162,7 +162,7 @@ export default function RegionsMap() {
             type: 'line',
             source: 'streets',
             'source-layer': 'admin',
-            filter: ['==', 'admin_level', 0], // Country level
+            filter: ['==', 'admin_level', 0],
             paint: {
               'line-color': '#2a2a3e',
               'line-width': 1
@@ -199,10 +199,9 @@ export default function RegionsMap() {
     if (mapLoaded && mapRef.current && mapBounds) {
       const map = mapRef.current;
       
-      // 1. Set the hard boundaries so the user cannot pan out into endless empty space
+      // Stop the map from panning far past the catalog.
       map.setMaxBounds(mapBounds);
       
-      // 2. Smoothly fly into the perfect viewing box with a premium cinematic feel
       const [[w, s], [e, n]] = mapBounds as [[number, number], [number, number]];
       
       map.fitBounds([
@@ -210,7 +209,7 @@ export default function RegionsMap() {
         [e - 8, n - 8]
       ], { 
         padding: { top: 80, bottom: 80, left: 80, right: 80 },
-        animate: false, // Jump instantly without any weird zooming or panning
+        animate: false,
         maxZoom: 5
       });
     }

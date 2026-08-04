@@ -49,7 +49,7 @@ export default function OnboardingStep3() {
   const [query, setQuery] = useState('');
 
   const filteredMajors = query === ''
-    ? specificMajors.slice(0, 5) // Show top 5 initially or none
+    ? specificMajors.slice(0, 5) // Only show a few suggestions before a search.
     : specificMajors.filter((major) =>
         major.toLowerCase().replace(/\s+/g, '').includes(query.toLowerCase().replace(/\s+/g, ''))
       );
@@ -92,7 +92,6 @@ export default function OnboardingStep3() {
         <motion.div variants={itemVariants}>
           <Combobox value={coreDiscipline ?? undefined} onChange={handleSelect}>
             <div className="relative mt-1">
-              {/* Raycast Style Search Bar */}
               <div className="relative w-full cursor-text rounded-2xl bg-[#0d0d0d] border border-white/10 text-left shadow-[0_0_15px_rgba(255,255,255,0.05)] focus-within:shadow-[0_0_30px_rgba(124,58,237,0.2)] focus-within:border-[#7C3AED] transition-all duration-500 flex items-center group h-16 md:h-20">
                 <Search className="absolute left-6 w-6 h-6 text-zinc-500 group-focus-within:text-[#7C3AED] transition-colors" />
                 <Combobox.Input
@@ -147,7 +146,6 @@ export default function OnboardingStep3() {
           </Combobox>
         </motion.div>
 
-        {/* Minimalist Pills */}
         <motion.div variants={itemVariants} className="flex justify-center gap-3">
           {['STEM', 'Business', 'Arts'].map((pill) => {
             const isSelected = coreDiscipline === pill;
@@ -169,7 +167,6 @@ export default function OnboardingStep3() {
         </motion.div>
       </motion.div>
 
-      {/* Continue Button */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: coreDiscipline ? 1 : 0, y: coreDiscipline ? 0 : 20 }}

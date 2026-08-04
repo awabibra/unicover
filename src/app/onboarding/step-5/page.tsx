@@ -103,13 +103,11 @@ export default function OnboardingStep3() {
                   isSelected ? "ring-2 ring-[#7C3AED] ring-offset-4 ring-offset-[#0A0A0A]" : "hover:ring-1 hover:ring-white/30"
                 )}
               >
-                {/* Background Image */}
                 <div 
                   className="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110"
                   style={{ backgroundImage: `url(${region.image})` }}
                 />
                 
-                {/* Overlays */}
                 <div className={cn(
                   "absolute inset-0 transition-colors duration-300",
                   isSelected 
@@ -118,13 +116,11 @@ export default function OnboardingStep3() {
                 )} />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 
-                {/* Content */}
                 <div className="absolute inset-0 p-6 flex flex-col justify-end">
                   <h3 className="text-xl font-semibold text-white tracking-tight">
                     {region.label}
                   </h3>
                   
-                  {/* Selected Indicator */}
                   <div className={cn(
                     "absolute top-4 right-4 w-6 h-6 rounded-full border flex items-center justify-center transition-all duration-300",
                     isSelected 
@@ -144,7 +140,6 @@ export default function OnboardingStep3() {
         </motion.div>
       </div>
 
-      {/* Continue Button */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}

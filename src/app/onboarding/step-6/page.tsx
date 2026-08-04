@@ -65,7 +65,6 @@ export default function OnboardingStep5() {
           Establish your financial reality.
         </motion.h1>
 
-        {/* 4-Card Financial Grid */}
         <motion.div 
           variants={containerVariants}
           initial="hidden"
@@ -99,7 +98,6 @@ export default function OnboardingStep5() {
         </motion.div>
       </div>
 
-      {/* Continue Button */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: fundingNeed ? 1 : 0, y: fundingNeed ? 0 : 20 }}

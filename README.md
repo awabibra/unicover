@@ -1,19 +1,35 @@
-# unicover 🎓
+# Unicover
 
-welcome to my project, unicover. 
+Unicover is a class project for international students looking for Bachelor's
+programs. It collects a student's education and preferences, then helps them
+explore verified university and program information.
 
-i built this to help international students figure out which universities in Europe, the UK, and MENA actually make sense for them based on their applicant data. The project includes 600+ QS ranked universities.
+## Built with
 
-### tech stack 🛠️
-- **Next.js** (React)
-- **Tailwind CSS** (for styling)
-- **Supabase** (database)
-- **Clerk** (auth)
+- Next.js, React, and TypeScript
+- Tailwind CSS
+- Supabase for the database
+- Clerk for sign-in
+- Mapbox for the university map
 
-### how to run it locally 🚀
-if you want to spin this up on your machine:
-1. clone the repo
-2. run `npm install` to grab all the packages
-3. run `npm run dev` to start the server
-4. open [http://localhost:3000](http://localhost:3000) in your browser
+## Run it locally
 
+You need Node.js 20 or newer and accounts for the services listed in
+`.env.example`.
+
+1. Clone the repository and open the project folder.
+2. Run `npm install`.
+3. Copy `.env.example` to `.env.local` and add your own keys.
+4. Run `npm run dev`.
+5. Open [http://localhost:3000](http://localhost:3000).
+
+Use `npm run check` to run TypeScript and ESLint. The other test commands are
+listed in `package.json`.
+
+## Folders
+
+- `src/app` contains the pages and server actions.
+- `src/components` contains shared React components.
+- `src/lib` contains catalog, qualification, and Supabase code.
+- `supabase` contains database migrations and database tests.
+- `tests` contains the TypeScript tests.

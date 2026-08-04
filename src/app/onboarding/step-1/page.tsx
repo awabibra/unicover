@@ -148,7 +148,6 @@ export default function OnboardingStep1() {
         animate="show"
         className="flex flex-col gap-10 w-full max-w-md mx-auto z-10"
       >
-        {/* Degree Level Segmented Control */}
         <motion.div variants={itemVariants} className="flex flex-col gap-3">
           <label className="text-sm text-zinc-500 uppercase tracking-widest font-medium">Degree Level</label>
           <div className="flex p-1 bg-white/[0.03] border border-white/10 rounded-full">
@@ -206,14 +205,12 @@ export default function OnboardingStep1() {
           )}
         </AnimatePresence>
 
-        {/* Citizenship Combobox */}
         <CountryCombobox 
           label="Citizenship (Passport)" 
           value={citizenshipCountryCode}
           onChange={setCitizenshipCountryCode}
         />
 
-        {/* Residency Combobox */}
         <CountryCombobox 
           label="Current Legal Residency" 
           value={residencyCountryCode}
@@ -241,7 +238,6 @@ export default function OnboardingStep1() {
 
       </motion.div>
 
-      {/* Continue Button */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: isComplete ? 1 : 0, y: isComplete ? 0 : 20 }}
